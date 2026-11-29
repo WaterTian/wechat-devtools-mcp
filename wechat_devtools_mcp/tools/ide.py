@@ -158,6 +158,21 @@ def _resolve_ide_executable_for_cdp() -> tuple[list[str], str, str]:
     if sys.platform == "win32":
         return _resolve_windows_ide_executable()
 
+    if sys.platform.startswith("linux"):
+        # Community builds (AppImage or unpacked tree): reuse the Electron
+        # binary from the same install root the CLI came from. The AppImage is
+        # extracted once into the XDG cache.
+        from ..core.platform_linux import find_root, ide_kill_pattern, ide_launcher
+
+        root = find_root(CLI_PATH)
+        if root is None:
+            raise FileNotFoundError(
+                f"找不到 Linux 开发者工具安装目录：{CLI_PATH}\n"
+                "AppImage 或社区版目录需包含 electron/electron 与 "
+                "resources/app.asar.unpacked/js/common/cli/index.js"
+            )
+        return ide_launcher(root), ide_kill_pattern(root), "electron"
+
     if sys.platform == "darwin":
         # CLI_PATH 形如 /Applications/wechatwebdevtools.app/Contents/MacOS/cli
         # 显式使用 forward slash，避免 os.path.join 在跨平台调试时引入反斜杠
@@ -342,7 +357,7 @@ async def _kill_existing_ide(kill_pattern: str) -> None:
             await asyncio.sleep(0.2)
         return
 
-    if sys.platform == "darwin":
+    if sys.platform == "darwin" or sys.platform.startswith("linux"):
         subprocess.run(
             ["pkill", "-9", "-f", kill_pattern],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -361,23 +376,73 @@ async def _kill_existing_ide(kill_pattern: str) -> None:
     await asyncio.sleep(2)
 
 
+async def _open_linux(params: WechatIdeInput, project_path: str) -> str:
+    """Linux 社区版走 CLI 打开：只有 CLI 启动的实例是 fullMode。
+
+    直接带 ``--remote-debugging-port`` 启动 Electron 会落到 liteMode，项目
+    窗口不加载 appservice，automator 与截图全部失效。所以 Linux 上放弃 CDP，
+    保留完整模式；``inspector(cdp)`` 不可用，``console`` 仍可采。
+    """
+    svc_port = ide_state.read_ide_port()
+    if svc_port and not _port_listening(svc_port):
+        # a killed IDE leaves a stale port; the community CLI then refuses to
+        # spawn a new instance instead of recovering on its own
+        ide_state.clear_stale_ports()
+    args = ["open"]
+    args.extend(_build_global_args(
+        project_path=project_path,
+        appid=params.appid,
+        port=params.port,
+        lang=params.lang,
+    ))
+    result = await _run_cli(*args, timeout=90)
+    if not result["success"]:
+        return _fail(
+            ErrorCode.UNKNOWN_ERROR,
+            "打开项目失败",
+            hint=(result.get("stderr") or result.get("stdout") or "")[:300],
+        )
+    data = {
+        "cdp_enabled": False,
+        "project_opened": True,
+        "ide_runtime": "linux",
+    }
+    message = "项目已通过 CLI 打开（Linux 社区版完整模式）。"
+    if params.cdp_enabled:
+        message += (
+            " Linux 社区版不支持在完整模式下同时开启 CDP："
+            "wechat_inspector(action='cdp') 不可用，请用 action='console' 或 wechat_navigate。"
+        )
+    return _ok(data, message=message)
+
+
 async def _action_open(params: WechatIdeInput) -> str:
     """打开微信开发者工具 IDE 或项目。"""
     # 文档口径一直是「不填则使用 WECHAT_PROJECT_PATH」，此前只看入参：
     # 2.x 两步式的第二步（cli open --project）会被整个跳过，项目全靠 IDE 自己的会话恢复
     # 顺手打开（真机 2026-09-03 发现，返回 project_opened: null）。
     project_path = params.project_path or DEFAULT_PROJECT_PATH
+    if not project_path:
+        return _fail(ErrorCode.PROJECT_PATH_MISSING, "未提供小程序项目路径，无法打开项目。")
+    if sys.platform.startswith("linux"):
+        return await _open_linux(params, project_path)
     # 显式 > 本会话 open 过的端口 > WECHAT_CDP_PORT / 9222
     cdp_port = resolve_cdp_port(params)
 
     runtime = ""
     if params.cdp_enabled:
         try:
-            cmd_prefix, kill_pattern, runtime = _resolve_ide_executable_for_cdp()
+            cmd_prefix, kill_pattern, runtime = await asyncio.to_thread(
+                _resolve_ide_executable_for_cdp
+            )
         except (FileNotFoundError, NotImplementedError) as e:
             return _fail(ErrorCode.CLI_NOT_FOUND, str(e))
 
         cmd_args = list(cmd_prefix) + [f"--remote-debugging-port={cdp_port}"]
+        if sys.platform.startswith("linux"):
+            # The Linux CLI cannot turn the service port on after the IDE is
+            # already running; the app takes this flag on launch.
+            cmd_args.append("--enable-service-port")
         # IDE 2.x(Electron) 不再识别 --project（实测 projectpath 为空），
         # 改为进程带 CDP 起来后再用 CLI open 打开项目，见下方两步式处理。
         if project_path and runtime != "electron":
@@ -627,6 +692,18 @@ async def _wait_ide_exit(timeout: float = 10.0) -> bool | None:
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
             return getattr(probe, "returncode", 1) == 0
+    elif sys.platform.startswith("linux"):
+        try:
+            _, kill_pattern, _ = _resolve_ide_executable_for_cdp()
+        except Exception:
+            return None
+
+        def is_alive() -> bool:
+            probe = subprocess.run(
+                ["pgrep", "-f", kill_pattern],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            return getattr(probe, "returncode", 1) == 0
     else:
         return None
     deadline = asyncio.get_running_loop().time() + timeout
@@ -760,7 +837,13 @@ async def _action_status() -> str:
 
     hints = []
     if not cli_exists:
-        hints.append(f"CLI 文件不存在：{cli_path}，请设置 WECHAT_DEVTOOLS_CLI 环境变量")
+        if sys.platform.startswith("linux"):
+            hints.append(
+                f"CLI 文件不存在：{cli_path or '(未发现)'}，请设置 WECHAT_DEVTOOLS_CLI 指向 "
+                "AppImage、解包目录的 bin/wechat-devtools-cli，或社区版安装目录"
+            )
+        else:
+            hints.append(f"CLI 文件不存在：{cli_path}，请设置 WECHAT_DEVTOOLS_CLI 环境变量")
     if not project_exists:
         hints.append("项目路径未配置或不存在，请设置 WECHAT_PROJECT_PATH 环境变量")
     if not node_ok:

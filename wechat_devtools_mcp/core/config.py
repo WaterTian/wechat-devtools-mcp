@@ -8,6 +8,11 @@ import sys
 def _default_cli_path() -> str:
     if sys.platform == "darwin":
         return "/Applications/wechatwebdevtools.app/Contents/MacOS/cli"
+    if sys.platform.startswith("linux"):
+        # imported here so the fcntl/AppImage helpers never load on Windows
+        from .platform_linux import default_cli_path
+
+        return default_cli_path()
     return r"D:\Tencent\微信web开发者工具\cli.bat"
 
 

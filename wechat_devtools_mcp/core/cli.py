@@ -22,12 +22,35 @@ async def _run_cli(*args: str, timeout: int = CLI_TIMEOUT) -> dict:
     Returns:
         dict: {success, stdout, stderr, return_code, command}。
     """
+    extra_env: dict[str, str] = {}
+    cwd: str | None = None
     cmd = [CLI_PATH] + list(args)
+
+    if sys.platform.startswith("linux"):
+        # The community CLI wrapper loses its subcommand in the bundled Node
+        # shim; run the CLI entry point through Electron instead. AppImage
+        # extraction happens here too, so keep it off the event loop.
+        from .platform_linux import build_cli_command
+
+        try:
+            cmd, extra_env, launcher = await asyncio.to_thread(
+                build_cli_command, CLI_PATH, list(args)
+            )
+            cwd = str(launcher) if launcher else None
+        except Exception as e:
+            return {
+                "success": False,
+                "stdout": "",
+                "stderr": f"Linux 开发者工具 CLI 解析失败：{type(e).__name__}: {e}",
+                "return_code": -1,
+                "command": " ".join([CLI_PATH, *args]),
+            }
 
     if sys.platform == "win32" and CLI_PATH.lower().endswith(".bat"):
         cmd = ["cmd", "/c"] + cmd
 
     cmd_display = " ".join(cmd)
+    env = {**os.environ, **extra_env}
 
     stdout_file = tempfile.NamedTemporaryFile(mode='w+', delete=False, encoding='utf-8')
     stderr_file = tempfile.NamedTemporaryFile(mode='w+', delete=False, encoding='utf-8')
@@ -42,6 +65,7 @@ async def _run_cli(*args: str, timeout: int = CLI_TIMEOUT) -> dict:
             cmd_str = f'{cmd_str} > "{stdout_file.name}" 2> "{stderr_file.name}"'
             process = await asyncio.create_subprocess_shell(
                 cmd_str,
+                env=env,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         else:
@@ -50,6 +74,8 @@ async def _run_cli(*args: str, timeout: int = CLI_TIMEOUT) -> dict:
                     *cmd,
                     stdout=out,
                     stderr=err,
+                    env=env,
+                    cwd=cwd,
                 )
 
         try:

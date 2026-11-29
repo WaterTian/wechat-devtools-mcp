@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wechat-devtools-mcp"
-version = "0.9.22"
+version = "0.9.23"
 description = "MCP Server for WeChat DevTools CLI - 微信开发者工具 MCP 服务"
 readme = "README.md"
 requires-python = ">=3.10"

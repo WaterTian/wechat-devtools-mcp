@@ -9,6 +9,7 @@ __pycache__
 *.egg-info/
 /dist/
 build/
+uv.lock
 .venv/
 .pytest_cache/
 .env

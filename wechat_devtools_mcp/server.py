@@ -17,6 +17,7 @@ import sys
 from ._compat import FastMCP
 
 from . import __version__
+from .core.config import CLI_PATH
 
 from .tools import register_all_tools
 
@@ -60,8 +61,16 @@ def main() -> None:
     # 启动前校验必需的环境变量
     missing_envs: list[str] = []
 
-    if "WECHAT_DEVTOOLS_CLI" not in os.environ:
-        missing_envs.append("WECHAT_DEVTOOLS_CLI (例如: D:\\Tencent\\微信web开发者工具\\cli.bat)")
+    # Linux discovery already ran in config; accept it when it found a real
+    # install so AppImage users do not have to export the path twice.
+    cli_discovered = (
+        sys.platform.startswith("linux") and bool(CLI_PATH) and os.path.exists(CLI_PATH)
+    )
+    if "WECHAT_DEVTOOLS_CLI" not in os.environ and not cli_discovered:
+        missing_envs.append(
+            "WECHAT_DEVTOOLS_CLI (例如: D:\\Tencent\\微信web开发者工具\\cli.bat; "
+            "Linux: /opt/wechat-devtools-appimage/wechat-devtools.AppImage)"
+        )
 
     if "WECHAT_PROJECT_PATH" not in os.environ:
         missing_envs.append("WECHAT_PROJECT_PATH (例如: D:\\Projects\\WeChat-App)")

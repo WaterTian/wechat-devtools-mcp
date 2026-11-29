@@ -13,6 +13,11 @@ IDE 每次启动都会把自己的端口和开关状态落盘，比在候选端�
     %LOCALAPPDATA%/微信开发者工具/User Data/<32位hash>/Default/
         .ide / .cli / .ide-status   （比 1.x 多一层 User Data）
 
+    Linux 社区版（msojocs AppImage / Electron 2.02.2609250）：
+    ~/.config/wechat-devtools/app/Default/
+        .ide / .cli / .ide-status
+    有些版本会多一层 <hash>，所以两种布局都要扫。
+
     Windows 2.x 已知限制：.ide 记录的端口在实例重启后不更新（stale），
     只反映最近一次「服务端口开启」动作的端口；调用方不能把它当硬依赖。
 
@@ -48,21 +53,34 @@ def _user_data_dirs() -> list[str]:
                 # <base>\微信开发者工具\User Data\<hash>\Default\，多一层 User Data
                 candidates.append(os.path.join(app, "User Data"))
         return candidates
-    return [os.path.join(home, ".config", _APP_DIR_NAME)]
+    # Linux 社区版用 package.json 的 name 作目录（wechat-devtools），
+    # profile 在 app/ 下；部分版本再套一层 <hash>，_state_files 两者都扫。
+    return [
+        os.path.join(home, ".config", "wechat-devtools", "app"),
+        os.path.join(home, ".config", "wechat-devtools"),
+        os.path.join(home, ".config", _APP_DIR_NAME),
+    ]
 
 
 def _state_files(name: str) -> list[str]:
     """收集所有 profile 下同名状态文件，按修改时间从新到旧排序。"""
     found: list[tuple[float, str]] = []
+    seen: set[str] = set()
     for base in _user_data_dirs():
         if not os.path.isdir(base):
             continue
+        profiles = [os.path.join(base, _PROFILE_SUBDIR)]
         try:
             entries = os.listdir(base)
         except OSError:
-            continue
+            entries = []
         for entry in entries:
-            path = os.path.join(base, entry, _PROFILE_SUBDIR, name)
+            profiles.append(os.path.join(base, entry, _PROFILE_SUBDIR))
+        for profile in profiles:
+            path = os.path.join(profile, name)
+            if path in seen:
+                continue
+            seen.add(path)
             try:
                 if os.path.isfile(path):
                     found.append((os.path.getmtime(path), path))
@@ -101,6 +119,43 @@ def read_cli_port() -> Optional[int]:
         return int(value) if value else None
     except ValueError:
         return None
+
+
+def _port_open(port: int) -> bool:
+    import socket
+
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
+        return True
+    except OSError:
+        return False
+
+
+def clear_stale_ports() -> list[str]:
+    """Remove port files whose recorded port no longer accepts connections.
+
+    A killed IDE leaves ``.ide`` behind; the community CLI then refuses to
+    start a new instance ("IDE may already started at port ...") instead of
+    recovering. Only files with a dead (or unreadable) port are removed, so a
+    second live profile on the same machine keeps its state. Returns the
+    removed paths.
+    """
+    removed: list[str] = []
+    for name in (".ide", ".cli"):
+        for path in _state_files(name):
+            try:
+                with open(path, "r", encoding="utf-8", errors="replace") as f:
+                    port = int(f.read().strip())
+            except (OSError, ValueError):
+                port = 0
+            if port and _port_open(port):
+                continue
+            try:
+                os.unlink(path)
+                removed.append(path)
+            except OSError:
+                pass
+    return removed
 
 
 def read_service_port_enabled() -> Optional[bool]:
