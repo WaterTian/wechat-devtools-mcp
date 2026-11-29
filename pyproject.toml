@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wechat-devtools-mcp"
+version = "0.9.22"
+description = "MCP Server for WeChat DevTools CLI - 微信开发者工具 MCP 服务"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "WaterTian", email = "changewater@qq.com" }]
+keywords = ["mcp", "wechat", "miniprogram", "devtools", "automation"]
+dependencies = [
+    "mcp[cli]>=1.9,<3",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+screenshot = ["pillow>=9.0"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23"]
+
+[project.scripts]
+wechat-devtools-mcp = "wechat_devtools_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/WaterTian/wechat-devtools-mcp"
+Issues = "https://github.com/WaterTian/wechat-devtools-mcp/issues"
+Repository = "https://github.com/WaterTian/wechat-devtools-mcp.git"
+
+[tool.setuptools.packages.find]
+include = ["wechat_devtools_mcp*"]
+
+[tool.setuptools.package-data]
+wechat_devtools_mcp = ["scripts/dist/*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
