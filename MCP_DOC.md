@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.22)
+# MCP 工具箱完整文档 (v0.9.23)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -39,7 +39,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 
 | action | 功能 | 条件必填参数 |
 |--------|------|------------|
-| `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 占用者，再 kill 已运行的 IDE 带 CDP 重启，等小程序 target 就绪后做启动健康检查 | — |
+| `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 占用者，再 kill 已运行的 IDE 带 CDP 重启，等小程序 target 就绪后做启动健康检查。Linux 社区版走 CLI 启动完整模式并忽略 `cdp_enabled`（CDP 不可用） | — |
 | `login` | 登录，生成二维码供扫码 | — |
 | `is_login` | 检查是否已登录 | — |
 | `close` | 关闭指定项目窗口 | — |
@@ -54,7 +54,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `appid` | string | null | 小程序 AppID |
 | `port` | int | null | IDE HTTP 服务端口号 |
 | `lang` | string | null | 界面语言：`en` 或 `zh` |
-| `cdp_enabled` | bool | `true` | 是否开启 CDP 调试端口，`open` 时使用 |
+| `cdp_enabled` | bool | `true` | 是否开启 CDP 调试端口，`open` 时使用；Linux 社区版忽略 |
 | `cdp_port` | int | `WECHAT_CDP_PORT` 或 `9222` | CDP 调试端口。`open` 前检查端口占用者，被别的浏览器占着直接报错（`error_code: CDP_PORT_OCCUPIED`）；成功后同会话 `wechat_inspector` / `wechat_navigate` / `wechat_build(compile)` 不传即沿用 |
 | `qr_format` | string | `terminal` | 二维码格式，`login` 时使用 |
 | `qr_output` | string | null | 二维码输出路径，`login` 时使用 |
@@ -184,7 +184,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `console` | 采集 console 日志和 JS 运行时异常 | automator 端口 |
 | `cdp` | 采集底层高清日志（WXML 警告/废弃 API/渲染层报错），能回放采集开始前的缓冲区 | CDP 端口（沿用 `open` 的端口） |
 
-> **cdp 前提**：项目以 `wechat_ide(action='open', cdp_enabled=True)` 打开。端口上若是别的浏览器（`status` 的 `cdp_port_occupant.kind` 为 `foreign`）会直接报错而不是采错日志。
+> **cdp 前提**：项目以 `wechat_ide(action='open', cdp_enabled=True)` 打开（Linux 社区版不支持 CDP，请改用 `action='console'`）。端口上若是别的浏览器（`status` 的 `cdp_port_occupant.kind` 为 `foreign`）会直接报错而不是采错日志。
 
 **参数**
 
@@ -248,7 +248,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 
 跳转到指定页面，等待指定时间，同步采集 CDP 高清日志。适合检查页面初始化（`onLoad`、`onShow`）阶段的错误。
 
-> **前提**：需先调用 `wechat_automator(action='start')` 并以 `cdp_enabled=True` 打开项目。
+> **前提**：需先调用 `wechat_automator(action='start')` 并以 `cdp_enabled=True` 打开项目（Linux 社区版只需 `open`，CDP 不参与）。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|

@@ -6,12 +6,12 @@
         "url": "https://github.com/WaterTian/wechat-devtools-mcp",
         "source": "github"
     },
-    "version": "0.9.22",
+    "version": "0.9.23",
     "packages": [
         {
             "registryType": "pypi",
             "identifier": "wechat-devtools-mcp",
-            "version": "0.9.22",
+            "version": "0.9.23",
             "runtimeHint": "uvx",
             "transport": {
                 "type": "stdio"
@@ -19,7 +19,7 @@
             "environmentVariables": [
                 {
                     "name": "WECHAT_DEVTOOLS_CLI",
-                    "description": "微信开发者工具 CLI 路径。Windows: C:\\Program Files (x86)\\Tencent\\微信web开发者工具\\cli.bat；macOS: /Applications/wechatwebdevtools.app/Contents/MacOS/cli",
+                    "description": "微信开发者工具 CLI 路径。Windows: C:\\Program Files (x86)\\Tencent\\微信web开发者工具\\cli.bat；macOS: /Applications/wechatwebdevtools.app/Contents/MacOS/cli；Linux 社区版: /opt/wechat-devtools-appimage/wechat-devtools.AppImage（不设时自动发现）",
                     "isRequired": true,
                     "isSecret": false
                 },

@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.22)
+# WeChat DevTools MCP Server (v0.9.23)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -9,7 +9,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: compile, preview, debug and auto-test WeChat Mini Programs from your AI editor" width="900" />
 </p>
 
-> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so the AI in your editor can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS, listed in the official MCP Registry.
+> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so the AI in your editor can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry.
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -61,12 +61,26 @@ Stop the MCP process running inside your editor before upgrading (restarting the
 
 ### Step 3 — Prepare Two Absolute Paths
 
-| Path | Windows | macOS |
-|------|---------|-------|
-| DevTools CLI | `C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat` | `/Applications/wechatwebdevtools.app/Contents/MacOS/cli` |
-| Mini Program project root | `D:\MyProjects\mini-app` | `/Users/<you>/Projects/mini-app` |
+| Path | Windows | macOS | Linux (community) |
+|------|---------|-------|-------------------|
+| DevTools CLI | `C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat` | `/Applications/wechatwebdevtools.app/Contents/MacOS/cli` | `/opt/wechat-devtools-appimage/wechat-devtools.AppImage` (auto-detected) |
+| Mini Program project root | `D:\MyProjects\mini-app` | `/Users/<you>/Projects/mini-app` | `/home/<you>/Projects/mini-app` |
 
-Escape Windows `\` as `\\` in JSON; macOS `/` needs no escaping.
+Escape Windows `\` as `\\` in JSON; macOS and Linux `/` need no escaping.
+
+### Linux (community build)
+
+Tencent does not publish an official Linux package; the community Electron build (AppImage or an unpacked tree) is what this supports, verified on 2.02.2609250. Three Linux-specific details are handled for you:
+
+- **Discovery**: when `WECHAT_DEVTOOLS_CLI` is unset, the server looks at `/opt/wechat-devtools-appimage/wechat-devtools.AppImage`, `wechat-devtools-cli` on `PATH`, `/usr/local/bin` and `~/.local/bin`.
+- **AppImage extraction**: the first call extracts to `~/.cache/wechat-devtools-mcp/appimage/<hash>/` (invalidated by file size and mtime). Point `WECHAT_DEVTOOLS_ROOT` at an already unpacked tree to skip this.
+- **CLI through the bundled Electron**: do not target `bin/wechat-devtools-cli`. Its `bin/node` shim inserts an extra `--electron` argument, and yargs then drops the subcommand (`cli auto` only prints help); when started from an AppImage it also leaves a `tail -f /etc/issue` running after the command. The server invokes the CLI entry point directly through Electron instead.
+
+```bash
+export WECHAT_DEVTOOLS_CLI=/opt/wechat-devtools-appimage/wechat-devtools.AppImage
+```
+
+State is read from `~/.config/wechat-devtools/app/Default/` (or `app/<hash>/Default/`). On Linux `wechat_ide(action='open')` starts the IDE's **full mode** through the CLI; launching Electron with `--remote-debugging-port` lands in liteMode, where the project does not load appservice and both automator and screenshots stop working. Linux therefore ignores `cdp_enabled`: `wechat_inspector(action='cdp')` is unavailable, so use `action='console'` or `wechat_navigate`. Automator, screenshots, compile and upload are unaffected.
 
 ### Step 4 — Editor Configuration
 
@@ -175,7 +189,7 @@ When an action hits an automator connection failure it runs `start` once and ret
 
 | Version | Date | Summary |
 |---------|------|---------|
-| 0.9.22 | 2026-11-18 | `wechat_screenshot` gains `wait_for_selector`: wait for an element before capturing; on timeout the screenshot is still taken and `selector_found: false` is reported; `wechat_build` tool description now spells out each action |
+| 0.9.23 | 2026-11-18 | `wechat_screenshot` gains `wait_for_selector`: wait for an element before capturing; on timeout the screenshot is still taken and `selector_found: false` is reported; `wechat_build` tool description now spells out each action |
 | 0.9.21 | 2026-11-09 | `open` / `inspector` return a dedicated `CDP_PORT_OCCUPIED` when another browser holds the CDP port; upgrade note for the built-in MCP's mandatory token; real-machine regression 19/19 on Stable 2.02.2609250 |
 | 0.9.20 | 2026-10-26 | `call_wx` routes synchronous wx APIs through `evaluate` instead of timing out after 10s; README / MCP_DOC / SKILL audited field by field; Node.js ≥ 18 stated explicitly |
 | 0.9.19 | 2026-10-26 | `start` waits for automator readiness with a deadline, fixing false "handshake incomplete" failures; CDP port occupant check and session stickiness (`WECHAT_CDP_PORT`); automatic automator recovery; `status` reports project window and skill version |

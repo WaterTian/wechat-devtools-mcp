@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.22)
+# 微信开发者工具 MCP Server (v0.9.23)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -9,7 +9,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让编辑器里的 AI 直接编译、预览、调试、自动化测试小程序" width="900" />
 </p>
 
-> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让编辑器里的 AI 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS，已上架官方 MCP Registry。
+> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让编辑器里的 AI 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -61,12 +61,26 @@ wechat-devtools-mcp --version                            # 确认实际运行版
 
 ### Step 3 — 准备两个绝对路径
 
-| 路径 | Windows | macOS |
-|------|---------|-------|
-| 开发者工具 CLI | `C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat` | `/Applications/wechatwebdevtools.app/Contents/MacOS/cli` |
-| 小程序项目根目录 | `D:\MyProjects\mini-app` | `/Users/<you>/Projects/mini-app` |
+| 路径 | Windows | macOS | Linux（社区版） |
+|------|---------|-------|------------------|
+| 开发者工具 CLI | `C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat` | `/Applications/wechatwebdevtools.app/Contents/MacOS/cli` | `/opt/wechat-devtools-appimage/wechat-devtools.AppImage`（可自动发现） |
+| 小程序项目根目录 | `D:\MyProjects\mini-app` | `/Users/<you>/Projects/mini-app` | `/home/<you>/Projects/mini-app` |
 
-JSON 里 Windows 路径的 `\` 要写成 `\\`；macOS 的 `/` 不用转义。
+JSON 里 Windows 路径的 `\` 要写成 `\\`；macOS 与 Linux 的 `/` 不用转义。
+
+### Linux（社区版）
+
+腾讯没有发布 Linux 官方安装包，这里以社区 Electron 构建（AppImage 或已解包目录）为准，已在 2.02.2609250 上验证。MCP 会自动完成三件社区版特有的事：
+
+- **自动发现**：未设置 `WECHAT_DEVTOOLS_CLI` 时搜索 `/opt/wechat-devtools-appimage/wechat-devtools.AppImage`、`wechat-devtools-cli` 的 PATH、`/usr/local/bin` 与 `~/.local/bin`。
+- **AppImage 解压**：首次使用时解压到 `~/.cache/wechat-devtools-mcp/appimage/<hash>/`（按文件大小与 mtime 失效）。已有解包目录时可用 `WECHAT_DEVTOOLS_ROOT` 直接指定，跳过解压。
+- **用自带 Electron 执行 CLI**：不要指向 `bin/wechat-devtools-cli`。它会经 `bin/node` 这个 shim 启动，额外插入的 `--electron` 会让 yargs 丢掉子命令（`cli auto` 只打印帮助）；从 AppImage 启动时它还会在执行完后挂一个 `tail -f /etc/issue`。这两种现象在 MCP 内都不会出现。
+
+```bash
+export WECHAT_DEVTOOLS_CLI=/opt/wechat-devtools-appimage/wechat-devtools.AppImage
+```
+
+状态文件读自 `~/.config/wechat-devtools/app/Default/`（或 `app/<hash>/Default/`）。`wechat_ide(action='open')` 在 Linux 上通过 CLI 启动 IDE 的**完整模式**；直接带 `--remote-debugging-port` 启动会进入 liteMode，项目不加载 appservice，automator 和截图都会失效。因此 Linux 下 `cdp_enabled` 会被忽略：`wechat_inspector(action='cdp')` 不可用，请改用 `action='console'` 或 `wechat_navigate`；automator、截图、编译、上传均正常。
 
 ### Step 4 — 编辑器配置
 
@@ -175,7 +189,7 @@ npx -y skills add WaterTian/wechat-devtools-mcp/.agents/skills/wechat-devtools
 
 | 版本 | 日期 | 摘要 |
 |------|------|------|
-| 0.9.22 | 2026-11-18 | `wechat_screenshot` 新增 `wait_for_selector`：截图前等元素出现，超时照常出图并回报 `selector_found: false`；`wechat_build` 工具描述逐 action 补全 |
+| 0.9.23 | 2026-11-18 | `wechat_screenshot` 新增 `wait_for_selector`：截图前等元素出现，超时照常出图并回报 `selector_found: false`；`wechat_build` 工具描述逐 action 补全 |
 | 0.9.21 | 2026-11-09 | CDP 端口被别的浏览器占用时 `open` / `inspector` 返回专属 `CDP_PORT_OCCUPIED`；官方内建 MCP 强制 Token 的升级提醒；本机 Stable 2.02.2609250 真机回归 19/19 |
 | 0.9.20 | 2026-10-26 | `call_wx` 同步 wx API 自动经 evaluate 直调，不再 10 秒超时；README / MCP_DOC / SKILL 逐字段核对修正；Node.js ≥ 18 门槛明示 |
 | 0.9.19 | 2026-10-26 | automator `start` 按截止时间等就绪，根治「握手未完成」误报；CDP 端口占用检测与会话粘性（`WECHAT_CDP_PORT`）；automator 失联自动恢复；`status` 新增项目窗口 / skill 版本诊断 |
