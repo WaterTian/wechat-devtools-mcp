@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.24)
+# 微信开发者工具 MCP Server (v0.9.25)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -243,9 +243,9 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## 版本历史
 
+- **0.9.25**（2026-11-30）：工具入参 schema 不再带 `$ref` / `$defs`，不解析本地引用的客户端（如 Glama Inspector）也能渲染参数表单；调用方式不变。
 - **0.9.24**（2026-11-30）：截图去除机框四边最外 1px 的混色线；README 重排，新增「给 AI agent」一节。
 - **0.9.23**（2026-11-30）：长图接缝修复，状态栏 / 胶囊按钮 / 悬浮按钮不再在接缝处重复；弹层占满视口时回报 `viewport_covered`；懒加载列表拍到底；截图四角的圆角外统一涂黑。
-- **0.9.22**（2026-11-18）：`wechat_screenshot` 新增 `wait_for_selector`，截图前等元素出现；`wechat_build` 工具描述逐 action 补全。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 

@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.24)
+# WeChat DevTools MCP Server (v0.9.25)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -243,9 +243,9 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.25** (2026-11-30): tool input schemas no longer contain `$ref` / `$defs`, so clients that do not resolve local references (e.g. Glama Inspector) can render the parameter form; the call shape is unchanged.
 - **0.9.24** (2026-11-30): screenshots no longer carry the 1px blended line along the device-frame edges; README restructured, with a new "For AI Agents" section.
 - **0.9.23** (2026-11-30): long-screenshot seams fixed, so the status bar / capsule button / floating button no longer repeat at seams; a viewport covered by an overlay is reported as `viewport_covered`; lazy-loaded lists are captured to the end; corners outside the rounded device frame are painted black.
-- **0.9.22** (2026-11-18): `wechat_screenshot` gains `wait_for_selector` to wait for an element before capturing; the `wechat_build` tool description now spells out each action.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
