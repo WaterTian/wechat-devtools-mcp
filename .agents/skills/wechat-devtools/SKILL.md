@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.23
+version: 0.9.24
 description: 微信开发者工具 MCP —— 小程序构建、预览、调试与自动化测试
 ---
 
-# Wechat DevTools MCP Skill (v0.9.23)
+# Wechat DevTools MCP Skill (v0.9.24)
 
 ## 前置条件
 
@@ -144,7 +144,7 @@ evaluate 用法：
 | `detection_confident: false` | 固定头尾识别不可靠 | 结果仅供参考 |
 | `selector_found: false` | `wait_for_selector` 超时未等到，图里可能是加载中或空状态 | 核对选择器；用 `page_data` 确认数据是否已加载 |
 
-`fixed_header` / `fixed_footer` 是识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑（值为圆角半径，物理像素），属正常处理、不是告警。
+`fixed_header` / `fixed_footer` 是识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除（值为圆角半径，物理像素），属正常处理、不是告警。
 
 ### `wechat_navigate`
 

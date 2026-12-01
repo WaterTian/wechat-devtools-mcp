@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.23)
+# MCP 工具箱完整文档 (v0.9.24)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -240,7 +240,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `wait_for_selector` | string | null | 截图前先等该 CSS 选择器的元素出现（如列表项 `.goods-card`），适合数据异步加载的页面。超时仍照常截图 |
 | `wait_timeout_ms` | int | `5000` | `wait_for_selector` 的最长等待（毫秒），范围 100 ~ 30000 |
 
-**返回字段**：`path`、`width`、`height`、`segments`、`file_size`、`fixed_header` / `fixed_footer`（识别到的固定区高度，物理像素）、`frame_corner_radius`（开发者工具 2.x 截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑，此为识别到的圆角半径，物理像素；没有机框圆角时不出现）。拼接不完整时追加诊断字段且 message 带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（超分段上限，底部没拍到）、`content_gaps: N`（N 处内容丢失）、`detection_confident: false`（固定头尾识别不可靠）。传了 `wait_for_selector` 时返回 `selector_found` 与 `selector_waited_ms`；`selector_found: false` 表示超时未等到，图里可能是加载中或空状态，message 带 ⚠。automator 失联自动恢复后附 `auto_recovered`。
+**返回字段**：`path`、`width`、`height`、`segments`、`file_size`、`fixed_header` / `fixed_footer`（识别到的固定区高度，物理像素）、`frame_corner_radius`（开发者工具 2.x 截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，此为识别到的圆角半径，物理像素；没有机框圆角时不出现）。拼接不完整时追加诊断字段且 message 带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（超分段上限，底部没拍到）、`content_gaps: N`（N 处内容丢失）、`detection_confident: false`（固定头尾识别不可靠）。传了 `wait_for_selector` 时返回 `selector_found` 与 `selector_waited_ms`；`selector_found: false` 表示超时未等到，图里可能是加载中或空状态，message 带 ⚠。automator 失联自动恢复后附 `auto_recovered`。
 
 ---
 

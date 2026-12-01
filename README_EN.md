@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.23)
+# WeChat DevTools MCP Server (v0.9.24)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -13,64 +13,62 @@
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
+**[Quick Start](#quick-start) · [Tools](#tools) · [Environment Variables](#environment-variables) · [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp) · [FAQ](#faq) · [For AI Agents](#for-ai-agents) · [Changelog](#changelog)**
+
+## What It Does
+
+- **Build and publish**: open a project, compile, generate a preview QR code, upload, build npm
+- **Automation**: tap, type, read and write page data, call page methods, mock `wx` APIs, run arbitrary JS inside the Mini Program
+- **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete
+- **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered)
+- **Task-level workflows**: the companion Skill ships 9 SOPs (setup, UI debugging, exception triage, full-site inspection, mock-based integration tests and more)
+
 > [!IMPORTANT]
-> "Lean MCP + Rich Skill": the server exposes only 7 aggregated tools; workflows and best practices live in the companion [wechat-devtools Skill](#step-5--install-the-skill-required). **Install both.**
+> "Lean MCP + Rich Skill": the server exposes only 7 aggregated tools; workflows and best practices live in the companion Skill. **Install both**, see [step 4](#4-install-the-skill-required).
 
----
+## Quick Start
 
-## 🤝 Relationship to WeChat's Built-in Capabilities
+**Prerequisites**
 
-WeChat DevTools **2.x has been the official Stable channel since 2026-08-18** (1.06 is no longer offered). The IDE ships a built-in MCP server (49 atomic tools, 2 of them deprecated; Stable 2.02.2609250 bundles skill 0.3.11). The two are complementary, not substitutes:
+- WeChat DevTools 2.x or 1.06.x
+- Node.js ≥ 18
+- [uv](https://docs.astral.sh/uv/): `pip install uv` or `brew install uv` (uv provisions Python ≥ 3.10)
 
-| Scenario | Use |
-|----------|-----|
-| Open project / compile / preview / upload / tap & input / cloud | On 2.x prefer the built-in MCP (`wechat_ide(action='status')` reports `official_mcp.available: true` when reachable) |
-| **Stitched long-page screenshots** (fixed header/footer detection, honest reporting when incomplete) | This project. The official tool captures the viewport only, downsized to a 1280px JPEG |
-| **Structured CDP logs** (replays history from before the capture, grouped by page, noise filtered) | This project. Official log tools read a cached buffer only |
-| **Task-level SOPs** (one-shot page inspection / exception triage / cross-page checks) | This project's Skill |
-| Existing 1.06.x (NW.js) installs | Still supported here; the built-in MCP exists only on 2.x |
-
-> ⚠ The IDE registers its own bridge as `wechat-devtools`. Every example here uses **`wechat-devtools-mcp`** to avoid the clash; old-name configs keep working and only matter when both servers share one agent.
->
-> ⚠ **Since Stable 2.02.2609240 the built-in MCP requires its own access token**: after upgrading, recopy the MCP config from the IDE's Settings → Security into your agent, or every official tool returns 401. `official_mcp.available: true` only means the service is running, not that you are authorized. This project does not go through that endpoint and is unaffected.
-
----
-
-## 🚀 Quick Start
-
-**Prerequisites**: Python ≥ 3.10 (`uv` provisions it), Node.js ≥ 18 (the daemon depends on puppeteer-core / jimp), WeChat DevTools 2.x or 1.06.x.
-
-### Step 1 — Install the MCP Server
+### 1. Install the MCP Server
 
 ```bash
-pip install uv                                           # or brew install uv; skip if installed
-uv tool install wechat-devtools-mcp                      # first install
-uv tool install wechat-devtools-mcp --force --refresh    # upgrade: --refresh bypasses the index cache, otherwise an old version may come back
-wechat-devtools-mcp --version                            # confirm the running version
+uv tool install wechat-devtools-mcp
+wechat-devtools-mcp --version
 ```
 
-> [!WARNING]
-> If an older version was installed with `pip install`, run `pip uninstall wechat-devtools-mcp` first; the pip path shadows uv's.
-> ≤0.9.10 is incompatible with mcp SDK ≥2.0 (`ModuleNotFoundError: mcp.server.fastmcp`); upgrade to ≥0.9.11.
+### 2. Enable the DevTools Service Port
 
-Stop the MCP process running inside your editor before upgrading (restarting the editor is enough). Clients configured with `uvx` reuse the cached environment and **do not upgrade on their own**: run `uvx --refresh wechat-devtools-mcp --version` once, or pin `wechat-devtools-mcp==X.Y.Z` in `args`.
+`DevTools` → `Settings` → `Security` → `Service Port` → `Enable`.
 
-### Step 2 — Enable the DevTools Service Port
+Without it, `open` / `compile` / `preview` and similar calls all fail with `CLI_TIMEOUT`.
 
-`DevTools` → `Settings` → `Security` → `Service Port` → `Enable`. Without it every CLI-backed call (`open`, `compile`, `preview`, ...) fails with `CLI_TIMEOUT`.
+### 3. Add the MCP Config
 
-### Step 3 — Prepare Two Absolute Paths
+Add the block below to your editor's MCP config file and replace both paths with your own **absolute paths**.
 
-| Path | Windows | macOS |
-|------|---------|-------|
-| DevTools CLI | `C:\Program Files (x86)\Tencent\微信web开发者工具\cli.bat` | `/Applications/wechatwebdevtools.app/Contents/MacOS/cli` |
-| Mini Program project root | `D:\MyProjects\mini-app` | `/Users/<you>/Projects/mini-app` |
+macOS:
 
-Escape Windows `\` as `\\` in JSON; macOS `/` needs no escaping.
+```json
+{
+  "mcpServers": {
+    "wechat-devtools-mcp": {
+      "command": "uvx",
+      "args": ["wechat-devtools-mcp"],
+      "env": {
+        "WECHAT_DEVTOOLS_CLI": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
+        "WECHAT_PROJECT_PATH": "/Users/you/Projects/mini-app"
+      }
+    }
+  }
+}
+```
 
-### Step 4 — Editor Configuration
-
-Standard config (works for Claude Desktop / Antigravity / Kiro / Trae / Claude Code `.mcp.json`):
+Windows (escape `\` as `\\` in JSON):
 
 ```json
 {
@@ -80,118 +78,175 @@ Standard config (works for Claude Desktop / Antigravity / Kiro / Trae / Claude C
       "args": ["wechat-devtools-mcp"],
       "env": {
         "WECHAT_DEVTOOLS_CLI": "C:\\Program Files (x86)\\Tencent\\微信web开发者工具\\cli.bat",
-        "WECHAT_PROJECT_PATH": "D:\\Your\\Project\\Path"
+        "WECHAT_PROJECT_PATH": "D:\\MyProjects\\mini-app"
       }
     }
   }
 }
 ```
 
-On machines where port 9222 is permanently held by Chrome, add `"WECHAT_CDP_PORT": "9333"` to `env`.
+- On machines where port 9222 is permanently held by Chrome, add `"WECHAT_CDP_PORT": "9333"` to `env`.
+- Name the server `wechat-devtools-mcp`. DevTools 2.x registers its own MCP as `wechat-devtools`, and the two would clash.
 
-| Editor | Where | Differences |
-|--------|-------|-------------|
-| Claude Desktop / Antigravity | `claude_desktop_config.json` / `mcp_config.json` | none |
-| Claude Code (per project) | `.mcp.json` in the repo root | `uvx` from the terminal PATH is enough. Only if a GUI-launched editor (desktop app) cannot find `uvx` / `node`: use the absolute `command` `/opt/homebrew/bin/uvx` and add `"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"` plus `"NODE_PATH": "/opt/homebrew/bin/node"` to `env` |
-| Kiro | `~/.kiro/settings/mcp.json` | optional `"autoApprove": ["wechat_ide","wechat_build","wechat_automator","wechat_inspector","wechat_screenshot","wechat_navigate","wechat_file"]` |
-| Trae ≥1.3 | AI panel → Settings → MCP → Manual; or `%APPDATA%\Trae\User\globalStorage\mcp.json` / `~/Library/Application Support/Trae/User/globalStorage/mcp.json` | Chat must use the **Builder with MCP** agent; on macOS use the same absolute paths if `uvx` is not found |
-| Cursor / VS Code | Add a server in the MCP panel | Name `wechat-devtools-mcp`, Command `uvx wechat-devtools-mcp`, same env vars |
-| OpenAI Codex | `~/.codex/config.toml` | TOML, see below |
+<details>
+<summary><b>Config file locations and differences per editor</b></summary>
 
-```toml
-[mcp_servers.wechat-devtools-mcp]
-command = "uvx"
-args = ["wechat-devtools-mcp"]
+- **Claude Code** (per project): `.mcp.json` in the repo root
+- **Claude Desktop**: `claude_desktop_config.json`
+- **Antigravity**: `mcp_config.json`
+- **Kiro**: `~/.kiro/settings/mcp.json`. Optionally add an auto-approve list to the server entry:
 
-[mcp_servers.wechat-devtools-mcp.env]
-WECHAT_DEVTOOLS_CLI = "C:\\Program Files (x86)\\Tencent\\微信web开发者工具\\cli.bat"
-WECHAT_PROJECT_PATH = "D:\\Your\\Project\\Path"
+  ```json
+  "autoApprove": ["wechat_ide", "wechat_build", "wechat_automator", "wechat_inspector", "wechat_screenshot", "wechat_navigate", "wechat_file"]
+  ```
+
+- **Trae ≥ 1.3**: AI panel → Settings → MCP → Manual, or edit the config file directly. Chat must use the **Builder with MCP** agent.
+  - Windows: `%APPDATA%\Trae\User\globalStorage\mcp.json`
+  - macOS: `~/Library/Application Support/Trae/User/globalStorage/mcp.json`
+- **Cursor / VS Code**: add a server in the MCP panel with Name `wechat-devtools-mcp`, Command `uvx wechat-devtools-mcp`, and the same environment variables.
+- **OpenAI Codex**: `~/.codex/config.toml`
+
+  ```toml
+  [mcp_servers.wechat-devtools-mcp]
+  command = "uvx"
+  args = ["wechat-devtools-mcp"]
+
+  [mcp_servers.wechat-devtools-mcp.env]
+  WECHAT_DEVTOOLS_CLI = "/Applications/wechatwebdevtools.app/Contents/MacOS/cli"
+  WECHAT_PROJECT_PATH = "/Users/you/Projects/mini-app"
+  ```
+
+  Windows paths need `\` escaped as `\\` here too.
+
+**A macOS desktop editor cannot find `uvx` / `node`**: editors launched from an icon do not inherit the terminal PATH. Change `command` to the absolute path `/opt/homebrew/bin/uvx` and add to `env`:
+
+```json
+"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
+"NODE_PATH": "/opt/homebrew/bin/node"
 ```
 
-### Step 5 — Install the Skill (Required)
+</details>
+
+### 4. Install the Skill (Required)
 
 ```bash
 npx -y skills add WaterTian/wechat-devtools-mcp/.agents/skills/wechat-devtools
 ```
 
-For clients without `npx skills` (e.g. Trae), copy the repo's `.agents/skills/wechat-devtools/` into your project's `.agents/skills/`. The Skill provides 9 SOPs, a full action reference for all 7 tools, a progressive CDP strategy and a troubleshooting table; see [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md).
+For clients without `npx skills` (e.g. Trae), copy this repo's `.agents/skills/wechat-devtools/` into your Mini Program project's `.agents/skills/`.
 
-### Step 6 — Self-check
+The Skill provides 9 SOPs, a full action reference for all 7 tools, a progressive CDP strategy and a troubleshooting table; see [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md).
+
+### 5. Self-check
 
 Call `wechat_ide(action='status')` once from your editor and make sure these match before starting:
 
 | Field | Expected | Otherwise |
 |-------|----------|-----------|
-| `cli_exists` / `project_exists` / `node_available` | `true` | Re-check the two paths from Step 3; install Node.js ≥ 18 |
-| `service_port_enabled` | `true` | See Step 2 |
+| `cli_exists` | `true` | Check `WECHAT_DEVTOOLS_CLI` |
+| `project_exists` | `true` | Check `WECHAT_PROJECT_PATH` |
+| `node_available` | `true` | Install Node.js ≥ 18 |
+| `service_port_enabled` | `true` | See step 2 |
 | `cdp_port_occupant.kind` | `none` or `ide` | `foreign` means another browser holds the port; set `WECHAT_CDP_PORT=9333` |
-| `skill_version` | equals `mcp_version` | Re-run Step 5 to refresh the skill copy |
+| `skill_version` | equals `mcp_version` | Re-run step 4 |
 
----
+### Upgrading
 
-## 🛠️ Toolbox
+```bash
+uv tool install wechat-devtools-mcp --force --refresh
+uvx --refresh wechat-devtools-mcp --version
+```
 
-| Tool | Purpose | actions / key params |
-|------|---------|----------------------|
-| `wechat_ide` | IDE lifecycle & diagnostics | `open` `login` `is_login` `close` `quit` `status` |
-| `wechat_build` | Build & publish | `compile` `preview` `upload` `build_npm` `cache_clean` |
-| `wechat_automator` | Automation & runtime queries | `start` `tap` `input` `element_info` `set_data` `call_method` `call_wx` `mock_wx` `evaluate` `page_stack` `page_data` `system_info` `storage` |
-| `wechat_inspector` | Runtime log capture | `console` `cdp` |
-| `wechat_screenshot` | Stitched long-page screenshots | `full_page` `page_path` `scroll_top` `wait_for_selector` |
-| `wechat_navigate` | Navigate and capture CDP logs | `page_path` |
-| `wechat_file` | Project file reading | `project_info` `list_pages` `read_page` `read_file` |
+- `--refresh` bypasses the index cache; without it an old version may come back. Clients configured with `uvx` reuse the cached environment and **do not upgrade on their own**, hence the second command.
+- After upgrading, restart the editor (to stop the old MCP process) and re-run step 4 to update the Skill.
+- If an older version was installed with `pip install`, run `pip uninstall wechat-devtools-mcp` first; the pip path shadows uv's.
 
-When an action hits an automator connection failure it runs `start` once and retries (reported as `auto_recovered`); after a successful `open` the `cdp_port` is reused for the session, so the other tools need not pass it. Full parameters: [MCP_DOC.md](./MCP_DOC.md). Cloud functions and databases: use [CloudBase MCP](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit).
+## Tools
 
----
+| Tool | Purpose and actions / key params |
+|------|----------------------------------|
+| `wechat_ide` | IDE lifecycle and diagnostics<br>`open` `login` `is_login` `close` `quit` `status` |
+| `wechat_build` | Build and publish<br>`compile` `preview` `upload` `build_npm` `cache_clean` |
+| `wechat_automator` | Automation and runtime queries<br>`start` `tap` `input` `element_info` `set_data` `call_method` `call_wx` `mock_wx` `evaluate` `page_stack` `page_data` `system_info` `storage` |
+| `wechat_inspector` | Runtime log capture<br>`console` `cdp` |
+| `wechat_screenshot` | Stitched long-page screenshots<br>`full_page` `page_path` `scroll_top` `wait_for_selector` |
+| `wechat_navigate` | Navigate and capture CDP logs<br>`page_path` |
+| `wechat_file` | Project file reading<br>`project_info` `list_pages` `read_page` `read_file` |
 
-## 💡 Environment Variables
+- Full parameters: [MCP_DOC.md](./MCP_DOC.md).
+- When an action hits an automator connection failure it runs `start` once and retries; the result carries `auto_recovered`.
+- After a successful `open`, `cdp_port` is reused for the session, so the other tools need not pass it.
+- For cloud functions and databases use [CloudBase MCP](https://github.com/TencentCloudBase/CloudBase-AI-ToolKit).
+
+## Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `WECHAT_DEVTOOLS_CLI` | DevTools CLI path (**required**) | — |
-| `WECHAT_PROJECT_PATH` | Default project root (**required**) | — |
+| `WECHAT_DEVTOOLS_CLI` | Absolute path to the DevTools CLI (**required**) | — |
+| `WECHAT_PROJECT_PATH` | Absolute path to the default project root (**required**) | — |
 | `WECHAT_CLI_TIMEOUT` | CLI timeout in seconds | `30` |
-| `WECHAT_CDP_PORT` | Default CDP debugging port. Set to `9333` when 9222 is held by Chrome; after a successful `open` the other tools reuse that port for the session | `9222` |
-| `WECHAT_AUTOMATOR_READY_TIMEOUT` | Seconds `start` waits for the automator to answer; raise it for large projects on cold start | `45` |
+| `WECHAT_CDP_PORT` | CDP debugging port. Set to `9333` when 9222 is held by Chrome | `9222` |
+| `WECHAT_AUTOMATOR_READY_TIMEOUT` | Seconds `start` waits for the automator's first answer; raise it for large projects on cold start | `45` |
 | `NODE_PATH` | Node.js executable | `node` |
 
----
+## Relationship to the Built-in MCP
 
-## ❓ FAQ
+WeChat DevTools 2.x has been the official Stable channel since 2026-08-18 (1.06 is no longer offered), and the IDE ships a built-in MCP server (49 atomic tools, 2 of them deprecated). The two are complementary, not substitutes:
 
-| Symptom | Fix |
-|---------|-----|
-| Constant `CLI_TIMEOUT` | Service port is off, see Step 2; `wechat_ide(action='status')` exposes `service_port_enabled` |
-| CDP capture fails / only other web pages show up | `status` reports `cdp_port_occupant.kind: foreign`, meaning another browser holds the port: use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools then reuse the port automatically. Since 0.9.19 `open` fails fast instead of reporting that browser's errors as startup errors |
-| Automator port 9420 unreachable / `start` returns `verified=false` | Since 0.9.19 actions run `start` once and retry on their own; `start` waits up to 45s for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open` (which restarts the IDE) |
-| Garbled Chinese or `UnicodeDecodeError` on Windows | Add `"PYTHONIOENCODING": "utf-8"` to `env` |
-| Old version still runs after installing | `pip uninstall wechat-devtools-mcp`; for `uvx` setups run `uvx --refresh wechat-devtools-mcp --version`; `mcp_version` from `status` is the final word |
-| Odd tool behaviour on IDE 2.x | Registration name clashes with the official `wechat-devtools`; use `wechat-devtools-mcp` |
+| Scenario | Use |
+|----------|-----|
+| Open project, compile, preview, upload, tap and input, cloud development | On 2.x prefer the built-in MCP |
+| **Stitched long-page screenshots** | This project. The official tool captures the viewport only, downsized to a 1280px JPEG |
+| **Structured CDP logs** | This project. Official log tools read a cached buffer only |
+| **Task-level SOPs** (inspection, exception triage, cross-page checks) | This project's Skill |
+| Existing 1.06.x (NW.js) installs | Still supported here; the built-in MCP exists only on 2.x |
 
----
+- **Is the built-in MCP available?** Check `official_mcp.available` in `wechat_ide(action='status')`. `true` only means the service is running, not that you are authorized.
+- **The built-in MCP needs its own token** (since Stable 2.02.2609240): recopy the MCP config from the IDE's Settings → Security into your agent, or every official tool returns 401. This project does not go through that endpoint and is unaffected.
+- **Registration name**: the official bridge is called `wechat-devtools`; this project uses `wechat-devtools-mcp` throughout. The distinction only matters when both servers share one agent.
 
-## 📋 Changelog
+## FAQ
 
-| Version | Date | Summary |
-|---------|------|---------|
-| 0.9.23 | 2026-11-30 | Long-screenshot seams fixed: status bar / capsule button / floating button no longer repeat at seams, a viewport covered by an overlay is reported as `viewport_covered`, lazy-loaded lists are captured to the end; corners outside the rounded device frame are painted black (`frame_corner_radius`) |
-| 0.9.22 | 2026-11-18 | `wechat_screenshot` gains `wait_for_selector`: wait for an element before capturing; on timeout the screenshot is still taken and `selector_found: false` is reported; `wechat_build` tool description now spells out each action |
-| 0.9.21 | 2026-11-09 | `open` / `inspector` return a dedicated `CDP_PORT_OCCUPIED` when another browser holds the CDP port; upgrade note for the built-in MCP's mandatory token; real-machine regression 19/19 on Stable 2.02.2609250 |
-| 0.9.20 | 2026-10-26 | `call_wx` routes synchronous wx APIs through `evaluate` instead of timing out after 10s; README / MCP_DOC / SKILL audited field by field; Node.js ≥ 18 stated explicitly |
-| 0.9.19 | 2026-10-26 | `start` waits for automator readiness with a deadline, fixing false "handshake incomplete" failures; CDP port occupant check and session stickiness (`WECHAT_CDP_PORT`); automatic automator recovery; `status` reports project window and skill version |
-| 0.9.18 | 2026-09-04 | Windows 2.x verified on a real machine: `User Data` state dir, readiness, `quit` waits for exit, noise filters; new smoke script |
-| 0.9.17 | 2026-09-03 | DevTools 2.x Stable support; `fn_source` for evaluate; ~4x faster `open`; Windows dual-runtime detection |
-| 0.9.16 | 2026-08-27 | Long-page screenshot overhaul |
-| 0.9.15 | 2026-08-20 | DevTools 2.x (Electron) support; CDP capture returning 0 entries since 0.9.0 fixed |
-| 0.9.14 | 2026-08-20 | Unified `wechat_file` path resolution; `cdp_port` forwarding fix |
-| 0.9.13 | 2026-08-18 | `--version` early exit; documentation fixes |
+- **Constant `CLI_TIMEOUT`**: the service port is off, see step 2. `service_port_enabled` in `status` tells you.
+- **CDP capture fails, or only other web pages show up**: `status` reports `cdp_port_occupant.kind: foreign`, meaning another browser holds the port. Use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools then reuse the port without being told.
+- **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE.
+- **Garbled Chinese or `UnicodeDecodeError` on Windows**: add `"PYTHONIOENCODING": "utf-8"` to `env`.
+- **Old version still runs after installing**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. ≤ 0.9.10 is incompatible with mcp SDK ≥ 2.0 (`ModuleNotFoundError: mcp.server.fastmcp`) and must be upgraded to ≥ 0.9.11.
+- **Odd tool behaviour on IDE 2.x**: the registration name clashes with the official `wechat-devtools`; use `wechat-devtools-mcp`.
 
-Full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
+## For AI Agents
 
----
+When installing or using this project on a user's behalf, work in this order:
+
+1. Install: `uv tool install wechat-devtools-mcp`. Install `uv` first if it is missing, and confirm Node.js ≥ 18.
+2. Ask the user for two **absolute paths** (the DevTools CLI and the Mini Program project root). Do not guess.
+3. Write the MCP config, see [step 3](#3-add-the-mcp-config). The server name is always `wechat-devtools-mcp`.
+4. Install the Skill, see [step 4](#4-install-the-skill-required). **Read [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md) before calling any tool**: how to combine tools and how to recover from failures is all there.
+5. Ask the user to enable the service port in DevTools (step 2; only a human can do this).
+6. Call `wechat_ide(action='status')` and check every row of the [self-check table](#5-self-check).
+
+| Item | Value |
+|------|-------|
+| PyPI package and executable | `wechat-devtools-mcp` |
+| MCP Registry name | `io.github.WaterTian/wechat-devtools-mcp` |
+| Launch command and transport | `uvx wechat-devtools-mcp`, stdio |
+| Required environment variables | `WECHAT_DEVTOOLS_CLI`, `WECHAT_PROJECT_PATH` |
+| Success response | `{"success": true, "data": {...}, "message": "..."}` |
+| Failure response | `{"success": false, "error_code": "...", "message": "...", "hint": "..."}` |
+| Workflows (SOPs) | [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md) |
+| Parameter and error-code reference | [tool_reference.md](./.agents/skills/wechat-devtools/references/tool_reference.md) |
+| Full tool documentation | [MCP_DOC.md](./MCP_DOC.md) |
+
+## Changelog
+
+- **0.9.24** (2026-11-30): screenshots no longer carry the 1px blended line along the device-frame edges; README restructured, with a new "For AI Agents" section.
+- **0.9.23** (2026-11-30): long-screenshot seams fixed, so the status bar / capsule button / floating button no longer repeat at seams; a viewport covered by an overlay is reported as `viewport_covered`; lazy-loaded lists are captured to the end; corners outside the rounded device frame are painted black.
+- **0.9.22** (2026-11-18): `wechat_screenshot` gains `wait_for_selector` to wait for an element before capturing; the `wechat_build` tool description now spells out each action.
+
+Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
 ## References
 
-- [WeChat DevTools CLI](https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html) · [Mini Program Automation SDK](https://developers.weixin.qq.com/miniprogram/dev/devtools/auto/quick-start.html)
+- [WeChat DevTools CLI](https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html)
+- [Mini Program Automation SDK](https://developers.weixin.qq.com/miniprogram/dev/devtools/auto/quick-start.html)
 - License: MIT
