@@ -97,7 +97,10 @@ Windows（JSON 里 `\` 要写成 `\\`）：
 - **Kiro**：`~/.kiro/settings/mcp.json`。可在 server 配置里加免确认列表：
 
   ```json
-  "autoApprove": ["wechat_ide", "wechat_build", "wechat_automator", "wechat_inspector", "wechat_screenshot", "wechat_navigate", "wechat_file"]
+  "autoApprove": [
+    "wechat_ide", "wechat_build", "wechat_automator", "wechat_inspector",
+    "wechat_screenshot", "wechat_navigate", "wechat_file"
+  ]
   ```
 
 - **Trae ≥ 1.3**：AI 面板 → 设置 → MCP → 手动配置；也可以直接编辑配置文件。聊天时须选 **Builder with MCP** 智能体。

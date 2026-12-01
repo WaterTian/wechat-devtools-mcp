@@ -97,7 +97,10 @@ Windows (escape `\` as `\\` in JSON):
 - **Kiro**: `~/.kiro/settings/mcp.json`. Optionally add an auto-approve list to the server entry:
 
   ```json
-  "autoApprove": ["wechat_ide", "wechat_build", "wechat_automator", "wechat_inspector", "wechat_screenshot", "wechat_navigate", "wechat_file"]
+  "autoApprove": [
+    "wechat_ide", "wechat_build", "wechat_automator", "wechat_inspector",
+    "wechat_screenshot", "wechat_navigate", "wechat_file"
+  ]
   ```
 
 - **Trae ≥ 1.3**: AI panel → Settings → MCP → Manual, or edit the config file directly. Chat must use the **Builder with MCP** agent.
