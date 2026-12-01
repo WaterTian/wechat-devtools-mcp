@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.22)
+# 微信开发者工具 MCP Server (v0.9.23)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -175,6 +175,7 @@ npx -y skills add WaterTian/wechat-devtools-mcp/.agents/skills/wechat-devtools
 
 | 版本 | 日期 | 摘要 |
 |------|------|------|
+| 0.9.23 | 2026-11-30 | 长图接缝修复：状态栏 / 胶囊按钮 / 悬浮按钮不再在接缝处重复，弹层占满视口时回报 `viewport_covered`，懒加载列表拍到底；截图四角的圆角外统一涂黑（`frame_corner_radius`） |
 | 0.9.22 | 2026-11-18 | `wechat_screenshot` 新增 `wait_for_selector`：截图前等元素出现，超时照常出图并回报 `selector_found: false`；`wechat_build` 工具描述逐 action 补全 |
 | 0.9.21 | 2026-11-09 | CDP 端口被别的浏览器占用时 `open` / `inspector` 返回专属 `CDP_PORT_OCCUPIED`；官方内建 MCP 强制 Token 的升级提醒；本机 Stable 2.02.2609250 真机回归 19/19 |
 | 0.9.20 | 2026-10-26 | `call_wx` 同步 wx API 自动经 evaluate 直调，不再 10 秒超时；README / MCP_DOC / SKILL 逐字段核对修正；Node.js ≥ 18 门槛明示 |

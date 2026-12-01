@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.22)
+# WeChat DevTools MCP Server (v0.9.23)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -175,6 +175,7 @@ When an action hits an automator connection failure it runs `start` once and ret
 
 | Version | Date | Summary |
 |---------|------|---------|
+| 0.9.23 | 2026-11-30 | Long-screenshot seams fixed: status bar / capsule button / floating button no longer repeat at seams, a viewport covered by an overlay is reported as `viewport_covered`, lazy-loaded lists are captured to the end; corners outside the rounded device frame are painted black (`frame_corner_radius`) |
 | 0.9.22 | 2026-11-18 | `wechat_screenshot` gains `wait_for_selector`: wait for an element before capturing; on timeout the screenshot is still taken and `selector_found: false` is reported; `wechat_build` tool description now spells out each action |
 | 0.9.21 | 2026-11-09 | `open` / `inspector` return a dedicated `CDP_PORT_OCCUPIED` when another browser holds the CDP port; upgrade note for the built-in MCP's mandatory token; real-machine regression 19/19 on Stable 2.02.2609250 |
 | 0.9.20 | 2026-10-26 | `call_wx` routes synchronous wx APIs through `evaluate` instead of timing out after 10s; README / MCP_DOC / SKILL audited field by field; Node.js ≥ 18 stated explicitly |

@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.22
+version: 0.9.23
 description: 微信开发者工具 MCP —— 小程序构建、预览、调试与自动化测试
 ---
 
-# Wechat DevTools MCP Skill (v0.9.22)
+# Wechat DevTools MCP Skill (v0.9.23)
 
 ## 前置条件
 
@@ -138,12 +138,13 @@ evaluate 用法：
 | 返回字段 | 含义 | 应对 |
 |---------|------|------|
 | `is_scroll_view_page: true` | 页面靠 scroll-view 滚动，只截到视口 | 用 `evaluate` 读数据代替视觉确认 |
+| `viewport_covered: true` | 视口被弹窗/蒙层/半屏面板占满，只截了当前视口 | 要长图先关掉浮层再截 |
 | `truncated: true` | 超分段上限，底部没拍到 | `full_page=false` + `scroll_top` 分段截 |
 | `content_gaps: N` | 固定头尾吃光重叠，N 处内容丢失 | 调大 `overlap`（如 150）重试 |
 | `detection_confident: false` | 固定头尾识别不可靠 | 结果仅供参考 |
 | `selector_found: false` | `wait_for_selector` 超时未等到，图里可能是加载中或空状态 | 核对选择器；用 `page_data` 确认数据是否已加载 |
 
-`fixed_header` / `fixed_footer` 是识别到的固定区高度（物理像素）。
+`fixed_header` / `fixed_footer` 是识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑（值为圆角半径，物理像素），属正常处理、不是告警。
 
 ### `wechat_navigate`
 
