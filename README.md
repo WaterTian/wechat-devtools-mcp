@@ -222,7 +222,7 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## Muse, Grok Bot and other personal agents
 
-Personal agents such as Muse and Grok Bot come with an always-on cloud Linux computer of their own. WeChat DevTools and this project can be installed right on that machine, and from then on one chat message is enough to have the agent compile, take full-page screenshots, read the logs or inspect every page. Tested on Muse. Similar agents such as Grok Bot, Dots, OpenClaw and Hermes Agent install the same way; if you run into a problem, please report it in [Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues).
+Personal agents such as Muse and Grok Bot come with an always-on cloud Linux computer of their own. WeChat DevTools and this project can be installed right on that machine, and from then on one chat message is enough to have the agent compile, take full-page screenshots, read the logs or inspect every page. Tested on Muse. Similar agents such as Grok Bot, Dots and Hermes Agent install the same way; if you run into a problem, please report it in [Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues).
 
 Send this to your agent:
 

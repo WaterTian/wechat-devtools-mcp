@@ -222,7 +222,7 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## Muse 与 Grok Bot 等个人 Agent
 
-Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云端 Linux 电脑，可以把微信开发者工具和本项目直接装在它自己的机器上，之后在聊天里说一句话，就能让它编译、截长图、查日志、巡检页面。已在 Muse 上实测；Grok Bot、Dots、OpenClaw、Hermes Agent 等同类 Agent 按同样方式安装，遇到问题欢迎到 [Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues) 反馈。
+Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云端 Linux 电脑，可以把微信开发者工具和本项目直接装在它自己的机器上，之后在聊天里说一句话，就能让它编译、截长图、查日志、巡检页面。已在 Muse 上实测；Grok Bot、Dots、Hermes Agent 等同类 Agent 按同样方式安装，遇到问题欢迎到 [Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues) 反馈。
 
 把下面这段话发给你的 Agent：
 
