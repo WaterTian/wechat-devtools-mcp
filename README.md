@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.25)
+# 微信开发者工具 MCP Server (v0.9.27)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -10,7 +10,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让编辑器里的 AI 直接编译、预览、调试、自动化测试小程序" width="900" />
 </p>
 
-> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让编辑器里的 AI 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS，已上架官方 MCP Registry。
+> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让编辑器里的 AI 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -88,6 +88,18 @@ Windows（JSON 里 `\` 要写成 `\\`）：
 
 - 9222 端口常年被 Chrome 等占用的机器，在 `env` 里再加一行 `"WECHAT_CDP_PORT": "9333"`。
 - server 名请用 `wechat-devtools-mcp`。开发者工具 2.x 把自家的 MCP 注册成了 `wechat-devtools`，同名会撞车。
+
+<details>
+<summary><b>Linux（社区版 AppImage / 解包目录）</b></summary>
+
+腾讯没有发布 Linux 版开发者工具，这里支持的是社区 Electron 构建，由社区贡献者在 2.02.2609250 上验证。配置写法同 macOS，区别如下：
+
+- **CLI 路径**：`WECHAT_DEVTOOLS_CLI` 可以指向 AppImage、解包目录，或其中的 `bin/wechat-devtools-cli`。不设时自动查找：`PATH` 里的 `wechat-devtools-cli`、`/opt/wechat-devtools-appimage/wechat-devtools.AppImage`、`/opt/wechat-devtools/`、`/usr/bin`、`/usr/local/bin`、`~/.local/bin`、`~/Applications`。
+- **AppImage 会先解包**：第一次调用解到 `~/.cache/wechat-devtools-mcp/appimage/`，这一次会明显变慢。AppImage 升级后自动重新解包，旧目录可手动删除。已有解包目录时设 `WECHAT_DEVTOOLS_ROOT` 指向它，跳过解包。
+- **服务端口**：同第 2 步。进不了设置界面时，设 `WECHAT_LINUX_ENABLE_SERVICE_PORT=1`，由 MCP 在拉起 IDE 时打开。
+- **没有 CDP**：`open` 通过 CLI 启动完整模式，忽略 `cdp_enabled`（带 CDP 端口直接启动只会进 liteMode，automator 与截图都不可用）。`wechat_inspector(action='cdp')` 不可用，日志改用 `action='console'`；automator、截图、编译不受影响。
+
+</details>
 
 <details>
 <summary><b>各编辑器的配置文件位置与差异</b></summary>
@@ -186,12 +198,14 @@ uvx --refresh wechat-devtools-mcp --version
 
 | 变量 | 说明 | 默认 |
 |------|------|------|
-| `WECHAT_DEVTOOLS_CLI` | 开发者工具 CLI 的绝对路径（**必填**） | — |
+| `WECHAT_DEVTOOLS_CLI` | 开发者工具 CLI 的绝对路径（**必填**；Linux 能自动发现时可省略） | — |
 | `WECHAT_PROJECT_PATH` | 默认项目根目录的绝对路径（**必填**） | — |
 | `WECHAT_CLI_TIMEOUT` | CLI 超时秒数 | `30` |
 | `WECHAT_CDP_PORT` | CDP 调试端口。9222 被 Chrome 占用时设成 `9333` | `9222` |
 | `WECHAT_AUTOMATOR_READY_TIMEOUT` | `start` 等 automator 首次应答的秒数，大项目冷启动可加大 | `45` |
 | `NODE_PATH` | Node.js 可执行文件 | `node` |
+| `WECHAT_DEVTOOLS_ROOT` | 仅 Linux：已解包的社区版安装目录，设了就不解包 AppImage | — |
+| `WECHAT_LINUX_ENABLE_SERVICE_PORT` | 仅 Linux：设为 `1` 时由 MCP 在拉起 IDE 时打开服务端口 | 不开 |
 
 ## 与官方内建 MCP 的关系
 
@@ -217,6 +231,7 @@ uvx --refresh wechat-devtools-mcp --version
 - **Windows 中文乱码或 `UnicodeDecodeError`**：在 `env` 里加 `"PYTHONIOENCODING": "utf-8"`。
 - **装了新版仍跑旧版**：按[升级](#升级)一节处理，以 `status` 的 `mcp_version` 为准。≤ 0.9.10 与 mcp SDK ≥ 2.0 不兼容（报 `ModuleNotFoundError: mcp.server.fastmcp`），须升到 ≥ 0.9.11。
 - **IDE 2.x 下工具行为异常**：注册名与官方的 `wechat-devtools` 撞车，改用 `wechat-devtools-mcp`。
+- **Linux 上 `open` 后 CDP 端口不监听**：正常，社区版的完整模式不能同时开 CDP，见第 3 步的 Linux 说明。
 
 ## 给 AI agent
 
@@ -243,9 +258,9 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## 版本历史
 
+- **0.9.27**（2026-12-14）：支持 Linux 社区版（AppImage / 解包目录）：自动发现安装位置，`open`、automator、编译、截图可用；Linux 上没有 CDP。
 - **0.9.25**（2026-11-30）：工具入参 schema 不再带 `$ref` / `$defs`，不解析本地引用的客户端（如 Glama Inspector）也能渲染参数表单；调用方式不变。
 - **0.9.24**（2026-11-30）：截图去除机框四边最外 1px 的混色线；README 重排，新增「给 AI agent」一节。
-- **0.9.23**（2026-11-30）：长图接缝修复，状态栏 / 胶囊按钮 / 悬浮按钮不再在接缝处重复；弹层占满视口时回报 `viewport_covered`；懒加载列表拍到底；截图四角的圆角外统一涂黑。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 

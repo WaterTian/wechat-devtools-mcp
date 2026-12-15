@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.25
+version: 0.9.27
 description: 微信开发者工具 MCP —— 小程序构建、预览、调试与自动化测试
 ---
 
-# Wechat DevTools MCP Skill (v0.9.25)
+# Wechat DevTools MCP Skill (v0.9.27)
 
 ## 前置条件
 
@@ -30,7 +30,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 }
 ```
 
-- 注册名用 `wechat-devtools-mcp`（开发者工具 2.x 把自家 MCP bridge 注册成 `wechat-devtools`，同名会被覆盖）。macOS CLI 路径 `/Applications/wechatwebdevtools.app/Contents/MacOS/cli`。各编辑器配置见 [README](https://github.com/WaterTian/wechat-devtools-mcp#step-4--编辑器配置)。
+- 注册名用 `wechat-devtools-mcp`（开发者工具 2.x 把自家 MCP bridge 注册成 `wechat-devtools`，同名会被覆盖）。macOS CLI 路径 `/Applications/wechatwebdevtools.app/Contents/MacOS/cli`。Linux 用社区版 AppImage 或解包目录（不设 `WECHAT_DEVTOOLS_CLI` 时自动发现），**没有 CDP**：`open` 忽略 `cdp_enabled`，日志用 `inspector(action='console')`。各编辑器配置见 [README](https://github.com/WaterTian/wechat-devtools-mcp#step-4--编辑器配置)。
 - **必须开启服务端口**：`设置 → 安全设置 → 服务端口`。未开启则所有 CLI 操作报 `CLI_TIMEOUT`。
 - 9222 常被 Chrome 占用的机器在 `env` 加 `"WECHAT_CDP_PORT": "9333"`；Node.js 须 ≥ 18。
 
@@ -309,6 +309,8 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | 运行时报 `@babel/runtime/helpers/xxx is not defined` | npm 依赖更新后未 build_npm | `build_npm` → `compile`，`console(duration≥8, log_type='exception')` 验证 |
 | 工具行为异常 / 参数对不上（IDE 2.x） | 注册名撞车：官方 bridge 也叫 `wechat-devtools` | 注册名改 `wechat-devtools-mcp`；`status` 的 `mcp_version` 可确认调到谁 |
 | Windows 上 `open` 后项目没打开 / CDP 连不上（IDE 2.x） | 旧版 Windows 分支没有 1.x/2.x 判定 | 升级到最新版；仍失败附 `ide_runtime` 反馈 |
+| Linux 上 `open` 后 CDP 端口不监听（`ide_runtime: linux`） | 社区版完整模式不能同时开 CDP | 正常现象，日志用 `inspector(action='console')`，不要反复重试 `open` |
+| Linux 上 `open` 失败或 `CLI_TIMEOUT` | 服务端口没开 | 请用户在 IDE 设置里打开；进不了界面时在 `env` 加 `WECHAT_LINUX_ENABLE_SERVICE_PORT=1` |
 | `ide:///extensions/inject/…` 的 warning | 框架报的真实应用问题 | 当真实告警处理，不要过滤 |
 
 ## 绝对红线

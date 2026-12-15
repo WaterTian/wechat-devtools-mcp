@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.25)
+# WeChat DevTools MCP Server (v0.9.27)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
@@ -10,7 +10,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: compile, preview, debug and auto-test WeChat Mini Programs from your AI editor" width="900" />
 </p>
 
-> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so the AI in your editor can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS, listed in the official MCP Registry.
+> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so the AI in your editor can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry.
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -88,6 +88,18 @@ Windows (escape `\` as `\\` in JSON):
 
 - On machines where port 9222 is permanently held by Chrome, add `"WECHAT_CDP_PORT": "9333"` to `env`.
 - Name the server `wechat-devtools-mcp`. DevTools 2.x registers its own MCP as `wechat-devtools`, and the two would clash.
+
+<details>
+<summary><b>Linux (community AppImage / unpacked tree)</b></summary>
+
+Tencent does not publish DevTools for Linux; what is supported here is the community Electron build, verified by a community contributor on 2.02.2609250. The config looks like the macOS one, with these differences:
+
+- **CLI path**: `WECHAT_DEVTOOLS_CLI` may point at the AppImage, at an unpacked tree, or at `bin/wechat-devtools-cli` inside one. When unset, the server looks for `wechat-devtools-cli` on `PATH`, then `/opt/wechat-devtools-appimage/wechat-devtools.AppImage`, `/opt/wechat-devtools/`, `/usr/bin`, `/usr/local/bin`, `~/.local/bin` and `~/Applications`.
+- **An AppImage is unpacked first**: the first call extracts it to `~/.cache/wechat-devtools-mcp/appimage/` and is noticeably slower. An upgraded AppImage is extracted again automatically; old trees can be deleted by hand. If you already have an unpacked tree, point `WECHAT_DEVTOOLS_ROOT` at it to skip extraction.
+- **Service port**: same as step 2. If you cannot reach the settings UI, set `WECHAT_LINUX_ENABLE_SERVICE_PORT=1` and the server turns it on when it launches the IDE.
+- **No CDP**: `open` starts the IDE in full mode through the CLI and ignores `cdp_enabled` (launching directly with a CDP port lands in liteMode, where neither the automator nor screenshots work). `wechat_inspector(action='cdp')` is unavailable, so use `action='console'` for logs; the automator, screenshots and compile are unaffected.
+
+</details>
 
 <details>
 <summary><b>Config file locations and differences per editor</b></summary>
@@ -186,12 +198,14 @@ uvx --refresh wechat-devtools-mcp --version
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `WECHAT_DEVTOOLS_CLI` | Absolute path to the DevTools CLI (**required**) | — |
+| `WECHAT_DEVTOOLS_CLI` | Absolute path to the DevTools CLI (**required**; optional on Linux when auto-discovery finds it) | — |
 | `WECHAT_PROJECT_PATH` | Absolute path to the default project root (**required**) | — |
 | `WECHAT_CLI_TIMEOUT` | CLI timeout in seconds | `30` |
 | `WECHAT_CDP_PORT` | CDP debugging port. Set to `9333` when 9222 is held by Chrome | `9222` |
 | `WECHAT_AUTOMATOR_READY_TIMEOUT` | Seconds `start` waits for the automator's first answer; raise it for large projects on cold start | `45` |
 | `NODE_PATH` | Node.js executable | `node` |
+| `WECHAT_DEVTOOLS_ROOT` | Linux only: an already unpacked community install; when set, the AppImage is not extracted | — |
+| `WECHAT_LINUX_ENABLE_SERVICE_PORT` | Linux only: set to `1` to have the server turn the service port on when it launches the IDE | off |
 
 ## Relationship to the Built-in MCP
 
@@ -217,6 +231,7 @@ WeChat DevTools 2.x has been the official Stable channel since 2026-08-18 (1.06 
 - **Garbled Chinese or `UnicodeDecodeError` on Windows**: add `"PYTHONIOENCODING": "utf-8"` to `env`.
 - **Old version still runs after installing**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. ≤ 0.9.10 is incompatible with mcp SDK ≥ 2.0 (`ModuleNotFoundError: mcp.server.fastmcp`) and must be upgraded to ≥ 0.9.11.
 - **Odd tool behaviour on IDE 2.x**: the registration name clashes with the official `wechat-devtools`; use `wechat-devtools-mcp`.
+- **The CDP port is not listening after `open` on Linux**: expected. The community build's full mode cannot run CDP at the same time; see the Linux notes in step 3.
 
 ## For AI Agents
 
@@ -243,9 +258,9 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.27** (2026-12-14): Linux community build supported (AppImage / unpacked tree): the install is discovered automatically; `open`, the automator, compile and screenshots work; there is no CDP on Linux.
 - **0.9.25** (2026-11-30): tool input schemas no longer contain `$ref` / `$defs`, so clients that do not resolve local references (e.g. Glama Inspector) can render the parameter form; the call shape is unchanged.
 - **0.9.24** (2026-11-30): screenshots no longer carry the 1px blended line along the device-frame edges; README restructured, with a new "For AI Agents" section.
-- **0.9.23** (2026-11-30): long-screenshot seams fixed, so the status bar / capsule button / floating button no longer repeat at seams; a viewport covered by an overlay is reported as `viewport_covered`; lazy-loaded lists are captured to the end; corners outside the rounded device frame are painted black.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 

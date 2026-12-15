@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.25)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.27)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -51,7 +51,7 @@ IDE 生命周期管理。
 
 | action | 行为 | 返回 `data` |
 |--------|------|-------------|
-| `open` | `cdp_enabled=true`：kill 已运行的 IDE，带 `--remote-debugging-port` 重启。IDE 2.x 为两步式：等 CDP 端口与 IDE 服务端口都监听后再由 CLI 打开项目（1.x 直接透传 `--project`）。随后等小程序 target 出现，采集 3 秒 CDP 日志做启动健康检查，有 error 即返回 `success:false` + `startup_errors` + `cdp_summary`。`cdp_enabled=false`：只执行 `cli open`，不重启 IDE | `cdp_enabled`、`cdp_port`、`ide_runtime`（`nwjs` / `electron` / `win32`，`win32` 表示 Windows 两个布局探测点都不存在、沿用旧推导）、`cdp_ready`、`project_opened`（后两者仅 2.x）、`miniprogram_targets_ready`（`false` 时 message 带 ⚠：项目可能没在带 CDP 的实例里打开，先 `start` 试探、不行重试 `open`） |
+| `open` | `cdp_enabled=true`：kill 已运行的 IDE，带 `--remote-debugging-port` 重启。IDE 2.x 为两步式：等 CDP 端口与 IDE 服务端口都监听后再由 CLI 打开项目（1.x 直接透传 `--project`）。随后等小程序 target 出现，采集 3 秒 CDP 日志做启动健康检查，有 error 即返回 `success:false` + `startup_errors` + `cdp_summary`。`cdp_enabled=false`：只执行 `cli open`，不重启 IDE。Linux 社区版始终只执行 `cli open`（完整模式），忽略 `cdp_enabled` | `cdp_enabled`、`cdp_port`、`ide_runtime`（`nwjs` / `electron` / `win32` / `linux`，`win32` 表示 Windows 两个布局探测点都不存在、沿用旧推导；`linux` 时 `cdp_enabled` 恒为 `false`）、`cdp_ready`、`project_opened`（后两者仅 2.x）、`miniprogram_targets_ready`（`false` 时 message 带 ⚠：项目可能没在带 CDP 的实例里打开，先 `start` 试探、不行重试 `open`） |
 | `login` | 生成登录二维码，需手机扫码 | `stdout` |
 | `is_login` | 查登录态 | `logged_in`、`stdout` |
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
@@ -64,7 +64,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.25",
+    "mcp_version": "0.9.27",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -79,7 +79,7 @@ IDE 生命周期管理。
     "cdp_port_session": 9333,
     "cdp_port_occupant": {"listening": true, "kind": "ide", "browser": "Chrome/136.0.7103.177", "sample": ["webview http://127.0.0.1:16587/__pageframe__/pages/home/index"], "miniprogram_targets": 2},
     "project_window_open": true,
-    "skill_version": "0.9.25",
+    "skill_version": "0.9.27",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
