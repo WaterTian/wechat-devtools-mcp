@@ -21,8 +21,8 @@
 
 ## What It Does
 
-- **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete. The built-in MCP captures the current viewport only
-- **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered), so the agent gets errors it can act on. The built-in MCP reads a cached buffer only
+- **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete
+- **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered), so the agent gets errors it can act on
 - **Task-level workflows**: the companion Skill ships 9 SOPs (setup, UI debugging, exception triage, full-site inspection, mock-based integration tests and more), so the agent follows a procedure instead of trying atomic tools one by one
 - **Automation**: tap, type, read and write page data, call page methods, mock `wx` APIs, run arbitrary JS inside the Mini Program
 - **Build and publish**: open a project, compile, generate a preview QR code, upload, build npm
@@ -34,8 +34,6 @@ Once installed, just ask in plain language, for example:
 - "Tap the submit button and show me how the page data changes"
 - "Mock the location permission as denied and see how the page copes"
 - "Compile the project and tell me about any errors"
-
-**DevTools 2.x already ships an official MCP. Do I still need this?** Yes. The first three items above (stitched long-page screenshots, structured CDP logs, task-level SOPs) are things the built-in one does not have. It does cover the last two, and so does this project, so the whole flow runs here by itself when the built-in MCP is not connected or you are still on 1.06.x. See [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp).
 
 > [!IMPORTANT]
 > "Lean MCP + Rich Skill": the server exposes only 7 aggregated tools; workflows and best practices live in the companion Skill. **Install both**, see [step 4](#4-install-the-skill-required).
@@ -237,17 +235,10 @@ Send this to your agent:
 
 ## Relationship to the Built-in MCP
 
-WeChat DevTools 2.x has been the official Stable channel since 2026-08-18 (1.06 is no longer offered), and the IDE ships a built-in MCP server (53 atomic tools as of Stable 2.02.2612010, 2 of them deprecated). The two are complementary, not substitutes:
+The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not depend on it and works by itself; the two can also be connected to the same agent:
 
-| Scenario | Use |
-|----------|-----|
-| Open project, compile, preview, upload, tap and input | Both can do it. Prefer the built-in MCP when it is connected to your agent; otherwise use this project for everything |
-| Cloud development | The built-in MCP; not provided here |
-| **Stitched long-page screenshots** | This project. The official tool captures the viewport only and by default downsizes it to a 1280px JPEG |
-| **Structured CDP logs** | This project. Official log tools read a cached buffer only |
-| **Task-level SOPs** (inspection, exception triage, cross-page checks) | This project's Skill |
-| Existing 1.06.x (NW.js) installs | Still supported here; the built-in MCP exists only on 2.x |
-
+- **When both are connected**: opening a project, compiling, previewing, uploading, tapping and typing can be done by either one, so use one side per operation and do not do it twice. Use this project for long-page screenshots, structured CDP logs and the task-level SOPs, and the built-in MCP for cloud development.
+- **Existing 1.06.x (NW.js) installs**: still supported here.
 - **Is the built-in MCP available?** Check `official_mcp.available` in `wechat_ide(action='status')`. `true` only means the service is running, not that you are authorized.
 - **The built-in MCP needs its own token** (since Stable 2.02.2609240): recopy the MCP config from the IDE's Settings → Security into your agent, or every official tool returns 401. This project does not go through that endpoint and is unaffected.
 - **Registration name**: the official bridge is called `wechat-devtools`; this project uses `wechat-devtools-mcp` throughout. The distinction only matters when both servers share one agent.
