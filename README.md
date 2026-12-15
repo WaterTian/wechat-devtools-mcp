@@ -1,6 +1,7 @@
 # 微信开发者工具 MCP Server (v0.9.27)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
 [![WaterTian/wechat-devtools-mcp MCP server](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp/badges/score.svg)](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -10,7 +11,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让编辑器里的 AI 直接编译、预览、调试、自动化测试小程序" width="900" />
 </p>
 
-> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让编辑器里的 AI 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。
+> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让编辑器里的 AI 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Cursor、Codex、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的编辑器。
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -23,6 +24,16 @@
 - **长图截图**：自动滚动并拼接整页，识别固定头尾；拍不全时如实上报
 - **运行时日志**：Console 日志与 CDP 结构化日志（回放采集前的历史、按页面归类、去噪）
 - **任务级流程**：配套 Skill 提供 9 条 SOP（初始化、UI 调试、异常排查、全页面巡检、Mock 集成测试等）
+
+装好后直接用自然语言下指令，例如：
+
+- 「编译一下，有报错告诉我」
+- 「给首页截一张完整长图」
+- 「巡检所有页面，列出每一页的报错和警告」
+- 「点一下提交按钮，看页面数据怎么变」
+- 「把定位权限 mock 成拒绝，看页面怎么处理」
+
+**开发者工具 2.x 已经内建了官方 MCP，还需要它吗？** 两者互补：长图拼接截图、CDP 结构化日志、任务级 SOP 是官方没有的，见[与官方内建 MCP 的关系](#与官方内建-mcp-的关系)。
 
 > [!IMPORTANT]
 > 「瘦 MCP + 胖 Skill」：MCP Server 只提供 7 个聚合工具，操作流程与最佳实践都在配套 Skill 里。**两者必须一起装**，见[第 4 步](#4-安装-skill必须)。
@@ -266,6 +277,7 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## 参考
 
+- 问题与建议：[Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues) · [Discussions](https://github.com/WaterTian/wechat-devtools-mcp/discussions)
 - [微信开发者工具 CLI](https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html)
 - [小程序自动化 SDK](https://developers.weixin.qq.com/miniprogram/dev/devtools/auto/quick-start.html)
 - 许可证：MIT

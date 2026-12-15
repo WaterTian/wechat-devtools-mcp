@@ -1,6 +1,7 @@
 # WeChat DevTools MCP Server (v0.9.27)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
 [![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
 [![WaterTian/wechat-devtools-mcp MCP server](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp/badges/score.svg)](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -10,7 +11,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: compile, preview, debug and auto-test WeChat Mini Programs from your AI editor" width="900" />
 </p>
 
-> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so the AI in your editor can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry.
+> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so the AI in your editor can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Cursor, Codex, Trae, Kiro, Antigravity, VS Code and other MCP-capable editors.
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -23,6 +24,16 @@
 - **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete
 - **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered)
 - **Task-level workflows**: the companion Skill ships 9 SOPs (setup, UI debugging, exception triage, full-site inspection, mock-based integration tests and more)
+
+Once installed, just ask in plain language, for example:
+
+- "Compile the project and tell me about any errors"
+- "Take a full-page screenshot of the home page"
+- "Go through every page and list the errors and warnings on each"
+- "Tap the submit button and show me how the page data changes"
+- "Mock the location permission as denied and see how the page copes"
+
+**DevTools 2.x already ships an official MCP. Do I still need this?** They complement each other: stitched long-page screenshots, structured CDP logs and task-level SOPs are things the built-in one does not have. See [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp).
 
 > [!IMPORTANT]
 > "Lean MCP + Rich Skill": the server exposes only 7 aggregated tools; workflows and best practices live in the companion Skill. **Install both**, see [step 4](#4-install-the-skill-required).
@@ -266,6 +277,7 @@ Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
 ## References
 
+- Questions and suggestions: [Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues) · [Discussions](https://github.com/WaterTian/wechat-devtools-mcp/discussions)
 - [WeChat DevTools CLI](https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html)
 - [Mini Program Automation SDK](https://developers.weixin.qq.com/miniprogram/dev/devtools/auto/quick-start.html)
 - License: MIT
