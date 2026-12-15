@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.30)
+# 微信开发者工具 MCP Server (v0.9.31)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -281,6 +281,7 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
+- **0.9.31**（2026-12-15）：带默认导航栏或原生 tabBar 的页面长图拼接正确；截图比例改按图宽计算。
 - **0.9.30**（2026-12-15）：页面高度被少报时（Linux 社区版上遇到），`full_page` 不再只交回一屏：先滚动复核，滚得动就拼出整页；确认不了高度时明说。
 - **0.9.29**（2026-12-15）：automator 已在应答时 `start` 直接复用，不再重启；AppID 联网校验失败会自动重试并报 `APPID_CHECK_FAILED`，不再误报 `APPID_INVALID`；`navigate` 没采到日志时不再说「0 个错误」。
 - **0.9.28**（2026-12-15）：游客号开不了自动化时直接报 `APPID_INVALID`，不再误报「端口未监听」；automator 连不上统一归为 `AUTOMATOR_NOT_RUNNING`；`status` 说明 `project_window_open` 为何是 `null`。
