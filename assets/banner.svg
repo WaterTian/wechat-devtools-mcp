@@ -191,12 +191,18 @@
       </text>
     </g>
 
-    <!-- 模拟器：端正、轻微浮动，每拍轻摆一下 -->
+    <!-- 模拟器：端正；持续轻微漂浮，每拍受击后弹簧式回摆 -->
     <g>
-      <animateTransform attributeName="transform" type="translate" values="0 0;0 -7;0 0" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.65 0 0.35 1;0.65 0 0.35 1" dur="6s" repeatCount="indefinite" begin="0s"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;3 -6;-2 -9;-3 -2;0 0" keyTimes="0;0.2636;0.5091;0.7636;1" calcMode="spline" keySplines="0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1" dur="11s" repeatCount="indefinite" begin="0s"/>
       <g>
-        <animateTransform attributeName="transform" type="rotate" values="0 1010 560;0 1010 560;3.4 1010 560;-1 1010 560;0 1010 560;0 1010 560" keyTimes="0;0.2667;0.3533;0.4733;0.6;1" calcMode="spline" keySplines="0 0 1 1;0.22 1 0.36 1;0.65 0 0.35 1;0.65 0 0.35 1;0 0 1 1" dur="3s" repeatCount="indefinite" begin="0s"/>
-      <g transform="translate(-34 0)">
+        <animateTransform attributeName="transform" type="rotate" values="-.45 1010 330;.5 1010 330;-.45 1010 330" keyTimes="0;0.5;1" calcMode="spline" keySplines="0.37 0 0.63 1;0.37 0 0.63 1" dur="7.4s" repeatCount="indefinite" begin="0s"/>
+      <g>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 0;7 0;-3.22 0;1.4812 0;-0.6814 0;0.3134 0;0 0;0 0" keyTimes="0;0.26;0.32;0.4033;0.4867;0.57;0.6533;0.7367;1" calcMode="spline" keySplines="0 0 1 1;0.22 1 0.36 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0 0 1 1" dur="3s" repeatCount="indefinite" begin="0s"/>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="0 1010 600;0 1010 600;3.6 1010 600;-1.8 1010 600;0.9 1010 600;-0.45 1010 600;0.225 1010 600;0 1010 600;0 1010 600" keyTimes="0;0.2733;0.34;0.43;0.52;0.61;0.7;0.79;1" calcMode="spline" keySplines="0 0 1 1;0.22 1 0.36 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0 0 1 1" dur="3s" repeatCount="indefinite" begin="0s"/>
+      <g transform="translate(1010 330)"><g>
+        <animateTransform attributeName="transform" type="scale" values="1;1;1.018;.994;1.003;1;1" keyTimes="0;0.2667;0.31;0.4;0.5;0.6;1" calcMode="spline" keySplines="0 0 1 1;0.22 1 0.36 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0 0 1 1" dur="3s" repeatCount="indefinite" begin="0s"/>
+      <g transform="translate(-1044 -330)">
         <rect x="908" y="64" width="272" height="580" rx="46" fill="url(#body)"/>
         <rect x="908" y="64" width="272" height="580" rx="46" fill="none" stroke="url(#rim)" stroke-width="1.8"/>
         <rect x="908" y="64" width="272" height="580" rx="46" fill="none" stroke="#8df5bd" stroke-width="2.2" opacity="0">
@@ -365,6 +371,9 @@
           </circle>
         </g>
       </g>
+      </g></g>
+      </g>
+      </g>
       </g>
 
 
@@ -430,7 +439,9 @@
         </g>
       </g>
 
-      <!-- 当前一拍对应的工具调用 -->
+      <!-- 当前一拍对应的工具调用：光点到达时被顶一下 -->
+      <g>
+      <animateTransform attributeName="transform" type="translate" values="0 0;0 0;6 0;-2.7 0;1.215 0;-0.5468 0;0 0;0 0" keyTimes="0;0.22;0.26;0.3267;0.3933;0.46;0.5267;1" calcMode="spline" keySplines="0 0 1 1;0.22 1 0.36 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0.37 0 0.63 1;0 0 1 1" dur="3s" repeatCount="indefinite" begin="0s"/>
       <rect x="680" y="96" width="282" height="48" rx="14" fill="#0d1713" fill-opacity=".96" stroke="#34e28b" stroke-opacity=".4" stroke-width="1.5"/>
       <rect x="680" y="96" width="282" height="48" rx="14" fill="#34e28b" opacity="0">
         <animate attributeName="opacity" values="0;0;0.22;0;0" keyTimes="0;0.22;0.2533;0.5;1" calcMode="spline" keySplines="0 0 1 1;0 0 1 1;0.22 1 0.36 1;0 0 1 1" dur="3s" repeatCount="indefinite" begin="0s"/>
@@ -460,6 +471,7 @@
           <animateTransform attributeName="transform" type="translate" values="0 28;0 28;0 0;0 0;0 -28;0 -28" keyTimes="0;0.0517;0.09;0.2917;0.3167;1" calcMode="spline" keySplines="0 0 1 1;0.22 1 0.36 1;0 0 1 1;0.65 0 0.35 1;0 0 1 1" dur="12s" repeatCount="indefinite" begin="-3s"/>
           <text x="722" y="126" fill="#f4f9f6">wechat_automator<tspan dx="9" fill="#566860">·</tspan><tspan dx="9" fill="#34e28b">tap</tspan></text>
         </g>
+      </g>
       </g>
     </g>
 
