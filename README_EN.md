@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.27)
+# WeChat DevTools MCP Server (v0.9.28)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -43,6 +43,7 @@ Once installed, just ask in plain language, for example:
 **Prerequisites**
 
 - WeChat DevTools 2.x or 1.06.x
+- A project with a **real AppID** you have developer access to. The tourist AppID (`touristappid`) can open and compile, but automation cannot start, so screenshots, logs and navigation are unavailable too
 - Node.js ≥ 18
 - [uv](https://docs.astral.sh/uv/): `pip install uv` or `brew install uv` (uv provisions Python ≥ 3.10)
 
@@ -109,6 +110,7 @@ Tencent does not publish DevTools for Linux; what is supported here is the commu
 - **An AppImage is unpacked first**: the first call extracts it to `~/.cache/wechat-devtools-mcp/appimage/` and is noticeably slower. An upgraded AppImage is extracted again automatically; old trees can be deleted by hand. If you already have an unpacked tree, point `WECHAT_DEVTOOLS_ROOT` at it to skip extraction.
 - **Service port**: same as step 2. If you cannot reach the settings UI, set `WECHAT_LINUX_ENABLE_SERVICE_PORT=1` and the server turns it on when it launches the IDE.
 - **No CDP**: `open` starts the IDE in full mode through the CLI and ignores `cdp_enabled` (launching directly with a CDP port lands in liteMode, where neither the automator nor screenshots work). `wechat_inspector(action='cdp')` is unavailable, so use `action='console'` for logs; the automator, screenshots and compile are unaffected.
+- **Automation needs a real AppID**: see Prerequisites. With the tourist AppID only `open` / `compile` / `status` / `is_login` work.
 
 </details>
 
@@ -238,7 +240,9 @@ WeChat DevTools 2.x has been the official Stable channel since 2026-08-18 (1.06 
 
 - **Constant `CLI_TIMEOUT`**: the service port is off, see step 2. `service_port_enabled` in `status` tells you.
 - **CDP capture fails, or only other web pages show up**: `status` reports `cdp_port_occupant.kind: foreign`, meaning another browser holds the port. Use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools then reuse the port without being told.
-- **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE.
+- **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE. `null` means it cannot be determined (common on Linux, where there is no CDP); `project_window_open_note` says why.
+- **`start` returns `APPID_INVALID`**: DevTools rejected the project's AppID. The tourist AppID and an empty AppID cannot start automation; switch to a real AppID you have developer access to, then `open` and `start` again. Retrying does not help.
+- **`AUTOMATOR_NOT_RUNNING`**: the automator port is unreachable; run `wechat_automator(action='start')` first. `cli_output_tail` in the result is the raw CLI output.
 - **Garbled Chinese or `UnicodeDecodeError` on Windows**: add `"PYTHONIOENCODING": "utf-8"` to `env`.
 - **Old version still runs after installing**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. ≤ 0.9.10 is incompatible with mcp SDK ≥ 2.0 (`ModuleNotFoundError: mcp.server.fastmcp`) and must be upgraded to ≥ 0.9.11.
 - **Odd tool behaviour on IDE 2.x**: the registration name clashes with the official `wechat-devtools`; use `wechat-devtools-mcp`.
@@ -269,9 +273,9 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.28** (2026-12-15): when the tourist AppID blocks automation, `start` now returns `APPID_INVALID` instead of a misleading "port not listening"; an unreachable automator is reported as `AUTOMATOR_NOT_RUNNING`; `status` explains why `project_window_open` is `null`.
 - **0.9.27** (2026-12-14): Linux community build supported (AppImage / unpacked tree): the install is discovered automatically; `open`, the automator, compile and screenshots work; there is no CDP on Linux.
 - **0.9.25** (2026-11-30): tool input schemas no longer contain `$ref` / `$defs`, so clients that do not resolve local references (e.g. Glama Inspector) can render the parameter form; the call shape is unchanged.
-- **0.9.24** (2026-11-30): screenshots no longer carry the 1px blended line along the device-frame edges; README restructured, with a new "For AI Agents" section.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 

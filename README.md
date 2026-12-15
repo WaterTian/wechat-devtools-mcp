@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.27)
+# 微信开发者工具 MCP Server (v0.9.28)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -43,6 +43,7 @@
 **前置条件**
 
 - 微信开发者工具 2.x 或 1.06.x
+- 项目用有开发者权限的**真实 AppID**。游客号（`touristappid`）只能打开和编译，开不了自动化，截图、日志、跳转也随之不可用
 - Node.js ≥ 18
 - [uv](https://docs.astral.sh/uv/)：`pip install uv` 或 `brew install uv`（Python ≥ 3.10 由 uv 自动准备）
 
@@ -109,6 +110,7 @@ Windows（JSON 里 `\` 要写成 `\\`）：
 - **AppImage 会先解包**：第一次调用解到 `~/.cache/wechat-devtools-mcp/appimage/`，这一次会明显变慢。AppImage 升级后自动重新解包，旧目录可手动删除。已有解包目录时设 `WECHAT_DEVTOOLS_ROOT` 指向它，跳过解包。
 - **服务端口**：同第 2 步。进不了设置界面时，设 `WECHAT_LINUX_ENABLE_SERVICE_PORT=1`，由 MCP 在拉起 IDE 时打开。
 - **没有 CDP**：`open` 通过 CLI 启动完整模式，忽略 `cdp_enabled`（带 CDP 端口直接启动只会进 liteMode，automator 与截图都不可用）。`wechat_inspector(action='cdp')` 不可用，日志改用 `action='console'`；automator、截图、编译不受影响。
+- **自动化需要真实 AppID**：同前置条件。游客号下只有 `open` / `compile` / `status` / `is_login` 可用。
 
 </details>
 
@@ -238,7 +240,9 @@ uvx --refresh wechat-devtools-mcp --version
 
 - **一直报 `CLI_TIMEOUT`**：服务端口没开，见第 2 步。`status` 的 `service_port_enabled` 可自查。
 - **CDP 采集失败，或采到的全是别的网页**：`status` 的 `cdp_port_occupant.kind` 为 `foreign`，说明端口被别的浏览器占着。用 `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT`，之后其它工具不传端口也会自动沿用。
-- **automator 9420 连不上，或 `start` 返回 `verified=false`**：动作失联时会自动 `start` 一次并重试；`start` 自带最多 45 秒的就绪等待（`ready_timeout` 可调）。仍失败就看 `status` 的 `project_window_open`：窗口被关了就再 `start`，不要先 `open` 重启 IDE。
+- **automator 9420 连不上，或 `start` 返回 `verified=false`**：动作失联时会自动 `start` 一次并重试；`start` 自带最多 45 秒的就绪等待（`ready_timeout` 可调）。仍失败就看 `status` 的 `project_window_open`：窗口被关了就再 `start`，不要先 `open` 重启 IDE。该字段为 `null` 表示无法判断（Linux 上没有 CDP 时常见），原因在 `project_window_open_note`。
+- **`start` 报 `APPID_INVALID`**：开发者工具拒绝了项目的 AppID。游客号和空 AppID 不能开自动化，换成有开发者权限的真实 AppID 后重新 `open` 再 `start`；重试没有用。
+- **报 `AUTOMATOR_NOT_RUNNING`**：automator 端口连不上，先 `wechat_automator(action='start')`。返回里的 `cli_output_tail` 是 CLI 的原始输出。
 - **Windows 中文乱码或 `UnicodeDecodeError`**：在 `env` 里加 `"PYTHONIOENCODING": "utf-8"`。
 - **装了新版仍跑旧版**：按[升级](#升级)一节处理，以 `status` 的 `mcp_version` 为准。≤ 0.9.10 与 mcp SDK ≥ 2.0 不兼容（报 `ModuleNotFoundError: mcp.server.fastmcp`），须升到 ≥ 0.9.11。
 - **IDE 2.x 下工具行为异常**：注册名与官方的 `wechat-devtools` 撞车，改用 `wechat-devtools-mcp`。
@@ -269,9 +273,9 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## 版本历史
 
+- **0.9.28**（2026-12-15）：游客号开不了自动化时直接报 `APPID_INVALID`，不再误报「端口未监听」；automator 连不上统一归为 `AUTOMATOR_NOT_RUNNING`；`status` 说明 `project_window_open` 为何是 `null`。
 - **0.9.27**（2026-12-14）：支持 Linux 社区版（AppImage / 解包目录）：自动发现安装位置，`open`、automator、编译、截图可用；Linux 上没有 CDP。
 - **0.9.25**（2026-11-30）：工具入参 schema 不再带 `$ref` / `$defs`，不解析本地引用的客户端（如 Glama Inspector）也能渲染参数表单；调用方式不变。
-- **0.9.24**（2026-11-30）：截图去除机框四边最外 1px 的混色线；README 重排，新增「给 AI agent」一节。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 

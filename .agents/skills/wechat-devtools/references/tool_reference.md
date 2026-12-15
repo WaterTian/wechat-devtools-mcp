@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.27)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.28)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -56,7 +56,7 @@ IDE 生命周期管理。
 | `is_login` | 查登录态 | `logged_in`、`stdout` |
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
 | `quit` | 退出 IDE 进程，并等进程真正消失（macOS pgrep / Windows tasklist 轮询，上限 10s） | `exited: true/false`（判断不了时为 `null`） |
-| `status` | 环境诊断，只读。另探测当前生效 CDP 端口上是谁、项目窗口是否活着、项目内 skill 副本版本 | 见下例；另有 `cdp_port`（生效值）、`cdp_port_default`、`cdp_port_session`、`cdp_port_occupant{listening, kind: ide/foreign/empty/none, browser, sample, miniprogram_targets}`、`project_window_open`（端口上是 IDE 时按小程序 target 数判断，否则 `null`）、`skill_version`（读不到为 `null`；与 `mcp_version` 不一致时 message 带提示） |
+| `status` | 环境诊断，只读。另探测当前生效 CDP 端口上是谁、项目窗口是否活着、项目内 skill 副本版本 | 见下例；另有 `cdp_port`（生效值）、`cdp_port_default`、`cdp_port_session`、`cdp_port_occupant{listening, kind: ide/foreign/empty/none, browser, sample, miniprogram_targets}`、`project_window_open`（CDP 端口上是 IDE 时按小程序 target 数判断，否则看 automator 端口是否在监听；都判断不了为 `null`，原因在 `project_window_open_note`）、`project_window_open_via`（`cdp` / `automator_port`）、`skill_version`（读不到为 `null`；与 `mcp_version` 不一致时 message 带提示） |
 
 ### `status` 返回示例
 
@@ -64,7 +64,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.27",
+    "mcp_version": "0.9.28",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -79,7 +79,8 @@ IDE 生命周期管理。
     "cdp_port_session": 9333,
     "cdp_port_occupant": {"listening": true, "kind": "ide", "browser": "Chrome/136.0.7103.177", "sample": ["webview http://127.0.0.1:16587/__pageframe__/pages/home/index"], "miniprogram_targets": 2},
     "project_window_open": true,
-    "skill_version": "0.9.27",
+    "project_window_open_via": "cdp",
+    "skill_version": "0.9.28",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -398,6 +399,8 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 | `NODE_NOT_FOUND` | Node.js 不可用 | 安装 Node.js 并加入 PATH |
 | `CLI_TIMEOUT` | CLI 超时（默认 30 秒） | 开启服务端口；`wechat_ide(action='open')` |
 | `CDP_PORT_OCCUPIED` | `open` / `inspector cdp` 的 CDP 端口上是别的浏览器（常见：常驻 Chrome 的 9222） | 换 `cdp_port`（如 9333）重试，或设 `WECHAT_CDP_PORT`；`compile` / `navigate` 遇到同样情况不报错、只跳过 CDP 采集并在 `message` 打 ⚠ |
+| `APPID_INVALID` | 开发者工具拒绝了项目的 AppID（游客号 `touristappid`、空 AppID、不存在的 AppID）。`start` 以及因它而失败的截图 / navigate / automator 动作都会返回 | 换成有开发者权限的真实 AppID，重新 `open` 再 `start`；重试没用。返回带 `cli_error_code`、`appid` |
+| `AUTOMATOR_NOT_RUNNING` | automator 端口连不上：没 `start`、项目窗口已关，或 `start` 后端口始终没监听 | `wechat_automator(action='start')`；`start` 自身返回此码时看 `cli_output_tail`（CLI 原始输出末尾） |
 | `UNKNOWN_ERROR` | 其余全部 | 看 `message` / `hint`，参考 `SKILL.md` 故障速查 |
 
 *返回 [SKILL.md](../SKILL.md)*

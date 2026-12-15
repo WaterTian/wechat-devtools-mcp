@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.27)
+# MCP 工具箱完整文档 (v0.9.28)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -73,7 +73,9 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 - `cdp_port` / `cdp_port_default` / `cdp_port_session` — 当前生效的 CDP 端口（本会话 `open` 过的端口 > `WECHAT_CDP_PORT` > 9222）及其来源
 - `cdp_port_occupant` — 生效端口上现在是谁：`{listening, kind, browser, sample, miniprogram_targets}`，`kind` 为 `ide` / `foreign` / `empty` / `none`。
   `foreign`（典型：常驻 Chrome 占着 9222）时 message 提示换端口或设 `WECHAT_CDP_PORT`
-- `project_window_open` — 端口上是 IDE 时按小程序 target 数判断项目窗口是否活着；不是 IDE 时为 `null`
+- `project_window_open` — 项目窗口是否活着：CDP 端口上是 IDE 时按小程序 target 数判断；否则看 automator 端口（9420）是否在监听；都判断不了为 `null`（不是「已关闭」）
+- `project_window_open_via` — 上一项的依据：`cdp` / `automator_port` / `null`
+- `project_window_open_note` — 仅在上一项为 `null` 时出现，说明原因（Linux 社区版没有 CDP 时常见，此时该说明也写进 `message`）
 - `skill_version` — 项目目录 `.agents/skills/wechat-devtools/SKILL.md` 的版本，读不到为 `null`；与 `mcp_version` 不一致时 message 提示更新 skill 副本
 
 **`action='open'` 返回字段**
