@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.31)
+# WeChat DevTools MCP Server (v0.9.32)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -287,11 +287,11 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.32** (2026-12-15): no behaviour change. Package and registry metadata filled in (keywords, classifiers, a description that names Mini Programs), and the README now opens with a demo recorded in Muse on Linux.
 - **0.9.31** (2026-12-15): long screenshots of pages with the default navigation bar or a native tab bar stitch correctly; the screenshot scale is now taken from the image width.
 - **0.9.30** (2026-12-15): `full_page` no longer hands back a single screen when the page height is under-reported (seen on the Linux community build): it scrolls to check, stitches the whole page, and says so when the height cannot be confirmed.
 - **0.9.29** (2026-12-15): `start` reuses an automator that is already answering instead of restarting it; a failed AppID lookup is retried and reported as `APPID_CHECK_FAILED`, no longer as `APPID_INVALID`; `navigate` no longer says "0 errors" when no logs were collected.
 - **0.9.28** (2026-12-15): when the tourist AppID blocks automation, `start` now returns `APPID_INVALID` instead of a misleading "port not listening"; an unreachable automator is reported as `AUTOMATOR_NOT_RUNNING`; `status` explains why `project_window_open` is `null`.
-- **0.9.27** (2026-12-14): Linux community build supported (AppImage / unpacked tree): the install is discovered automatically; `open`, the automator, compile and screenshots work; there is no CDP on Linux.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
