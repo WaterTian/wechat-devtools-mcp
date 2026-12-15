@@ -8,7 +8,7 @@
 [![English](https://img.shields.io/badge/lang-English-blue.svg)](./README_EN.md)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让 AI Agent 直接编译、预览、调试、测试小程序" width="900" />
+  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让 AI Agent 直接编译、预览、长页面截图、调试、自动化小程序" width="900" />
 </p>
 
 > 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让 AI Agent 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Codex、Cursor、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的 agent 与编辑器。

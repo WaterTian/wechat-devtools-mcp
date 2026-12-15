@@ -8,7 +8,7 @@
 [![中文文档](https://img.shields.io/badge/lang-中文文档-red.svg)](./README.md)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: let your AI agent compile, preview, debug and test WeChat Mini Programs" width="900" />
+  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: let your AI agent compile, preview, take long-page screenshots of, debug and automate WeChat Mini Programs" width="900" />
 </p>
 
 > Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so your AI agent can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Codex, Cursor, Trae, Kiro, Antigravity, VS Code and other MCP-capable agents and editors.
