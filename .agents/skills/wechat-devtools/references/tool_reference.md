@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.28)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.29)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -64,7 +64,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.28",
+    "mcp_version": "0.9.29",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -80,7 +80,7 @@ IDE 生命周期管理。
     "cdp_port_occupant": {"listening": true, "kind": "ide", "browser": "Chrome/136.0.7103.177", "sample": ["webview http://127.0.0.1:16587/__pageframe__/pages/home/index"], "miniprogram_targets": 2},
     "project_window_open": true,
     "project_window_open_via": "cdp",
-    "skill_version": "0.9.28",
+    "skill_version": "0.9.29",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -186,7 +186,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 
 | action | 行为 | 返回 `data` |
 |--------|------|-------------|
-| `start` | 执行 `cli auto`，再做 TCP 与 WS 两级验证。端口不监听时重跑 `cli auto`（最多 3 轮，间隔 3s；纯 CLI open 后窗口未加载完会假成功）；WS 级按截止时间轮询（默认 45s，每次失败清掉缓存连接后 1s 再探；静默超过 15s 自动再跑一次 `cli auto`，真机上第二次 `cli auto` 7s 即活）——`cli auto` 后 WS 2.4s 即可连，但小程序要约 7~11s 才首次应答 | 就绪：`port`、`verified: true`、`tcp_ready`、`ws_ready`、`verify_attempts`、`ready_after_ms`、`cli_attempts`。未就绪：`verified: false`、`waited_ms`、`ready_timeout_s`、`retry_after_ms: 3000`、`hint`（先重试 `start`，`open` 是最后手段）。3 轮后端口仍不监听则失败并附恢复 hint |
+| `start` | 端口上已有应答中的 automator 时直接复用、不重跑 `cli auto`（返回 `reused: true`、`cli_attempts: 0`；`project_verified` 表示已按 AppID 核对是同一项目，读不到为 `false`；传了 `auto_account` 不复用）。否则执行 `cli auto`，再做 TCP 与 WS 两级验证。端口不监听时重跑 `cli auto`（最多 3 轮，间隔 3s；纯 CLI open 后窗口未加载完会假成功）；WS 级按截止时间轮询（默认 45s，每次失败清掉缓存连接后 1s 再探；静默超过 15s 自动再跑一次 `cli auto`，真机上第二次 `cli auto` 7s 即活）——`cli auto` 后 WS 2.4s 即可连，但小程序要约 7~11s 才首次应答 | 就绪：`port`、`verified: true`、`tcp_ready`、`ws_ready`、`verify_attempts`、`ready_after_ms`、`cli_attempts`。未就绪：`verified: false`、`waited_ms`、`ready_timeout_s`、`retry_after_ms: 3000`、`hint`（先重试 `start`，`open` 是最后手段）。3 轮后端口仍不监听则失败并附恢复 hint |
 | `tap` | 点击元素 | `selector` |
 | `input` | 输入文本 | `selector`、`value` |
 | `element_info` | 元素信息 | `element{tagName, text, wxml, size, offset, style?}` |
@@ -357,6 +357,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 - `navigation_method`：tabBar 页为 `switchTab`，其余 `reLaunch`。reLaunch 进入的页面云函数调用可能丢上下文，非 tabBar 页优先 `evaluate` + `wx.navigateTo`。
 - 跳转后路径不匹配时加 `navigation_mismatch: true`，`message` 给出手动跳转建议。
 - 疑似 query 参数名错误时加 `warning`。
+- 没有 CDP（Linux 社区版、CDP 未开）时 `logs_checked: false`，`message` 写明未采集日志、不报错误数；要看报错用 `inspector(action='console')`。
 - CDP 端口被别的浏览器占着时照常跳转，`cdp_available: false` 并加 `cdp_warning`；automator 失联自动恢复后附 `auto_recovered`。
 
 ---
@@ -400,6 +401,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 | `CLI_TIMEOUT` | CLI 超时（默认 30 秒） | 开启服务端口；`wechat_ide(action='open')` |
 | `CDP_PORT_OCCUPIED` | `open` / `inspector cdp` 的 CDP 端口上是别的浏览器（常见：常驻 Chrome 的 9222） | 换 `cdp_port`（如 9333）重试，或设 `WECHAT_CDP_PORT`；`compile` / `navigate` 遇到同样情况不报错、只跳过 CDP 采集并在 `message` 打 ⚠ |
 | `APPID_INVALID` | 开发者工具拒绝了项目的 AppID（游客号 `touristappid`、空 AppID、不存在的 AppID）。`start` 以及因它而失败的截图 / navigate / automator 动作都会返回 | 换成有开发者权限的真实 AppID，重新 `open` 再 `start`；重试没用。返回带 `cli_error_code`、`appid` |
+| `APPID_CHECK_FAILED` | 开发者工具没能完成 AppID 校验：它联网取 AppID 信息或下载基础库失败（`message` 带底层错误，如 `aborted`），不代表 AppID 无效。`start` 自动重试 3 次后仍失败才返回 | 检查机器的网络与代理、登录态，稍后再 `start`。返回带 `cli_error_code`、`appid`、`cli_attempts`、`cli_output_tail` |
 | `AUTOMATOR_NOT_RUNNING` | automator 端口连不上：没 `start`、项目窗口已关，或 `start` 后端口始终没监听 | `wechat_automator(action='start')`；`start` 自身返回此码时看 `cli_output_tail`（CLI 原始输出末尾） |
 | `UNKNOWN_ERROR` | 其余全部 | 看 `message` / `hint`，参考 `SKILL.md` 故障速查 |
 

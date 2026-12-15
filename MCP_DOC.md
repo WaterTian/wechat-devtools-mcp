@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.28)
+# MCP 工具箱完整文档 (v0.9.29)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -265,7 +265,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `max_logs` | int | `50` | 最大返回 CDP 日志条数 |
 | `project_path` | string | 环境变量 | 用于读 app.json 判断 tabBar 页（tabBar 页走 `switchTab`，其余 `reLaunch`） |
 
-**返回字段**：`page`、`wait_ms`、`navigation_method`（`switchTab` / `reLaunch`）、`cdp_available`、`current_page{path, query}`、`cdp_logs{summary, logs}`、`logs_since`、`filtered_before_navigation`。跳转后路径不匹配加 `navigation_mismatch: true`；疑似 query 参数名错误加 `warning`；CDP 端口被别的浏览器占着时不采日志并加 `cdp_warning`；automator 失联自动恢复后附 `auto_recovered`。
+**返回字段**：`page`、`wait_ms`、`navigation_method`（`switchTab` / `reLaunch`）、`cdp_available`、`logs_checked`（没有 CDP 时为 `false`：没采到日志，`message` 不报错误数，要看报错用 `wechat_inspector(action='console')`）、`current_page{path, query}`、`cdp_logs{summary, logs}`、`logs_since`、`filtered_before_navigation`。跳转后路径不匹配加 `navigation_mismatch: true`；疑似 query 参数名错误加 `warning`；CDP 端口被别的浏览器占着时不采日志并加 `cdp_warning`；automator 失联自动恢复后附 `auto_recovered`。
 
 ---
 

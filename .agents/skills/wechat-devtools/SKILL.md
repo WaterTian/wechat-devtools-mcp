@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.28
+version: 0.9.29
 description: 微信开发者工具 MCP —— 小程序构建、预览、调试与自动化测试
 ---
 
-# Wechat DevTools MCP Skill (v0.9.28)
+# Wechat DevTools MCP Skill (v0.9.29)
 
 ## 前置条件
 
@@ -281,7 +281,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 ## 返回值与恢复
 
 成功 `{"success": true, "data": {...}, "message": "..."}`，失败 `{"success": false, "error_code": "...", "message": "...", "hint": "..."}`。
-`error_code` 只有 9 种：`PARAM_MISSING`、`CLI_NOT_FOUND`、`PROJECT_PATH_MISSING`、`NODE_NOT_FOUND`、`CLI_TIMEOUT`、`CDP_PORT_OCCUPIED`（`open` / `inspector cdp` 的 CDP 端口上是别的浏览器，换端口或设 `WECHAT_CDP_PORT`）、`APPID_INVALID`（开发者工具拒绝了项目的 AppID，典型是游客号；换真实 AppID，重试没用）、`AUTOMATOR_NOT_RUNNING`（automator 端口连不上，先 `start`）、`UNKNOWN_ERROR`。跳转失败等其余情况归 `UNKNOWN_ERROR`，看 `message` 与 `hint`。
+`error_code` 只有 10 种：`PARAM_MISSING`、`CLI_NOT_FOUND`、`PROJECT_PATH_MISSING`、`NODE_NOT_FOUND`、`CLI_TIMEOUT`、`CDP_PORT_OCCUPIED`（`open` / `inspector cdp` 的 CDP 端口上是别的浏览器，换端口或设 `WECHAT_CDP_PORT`）、`APPID_INVALID`（开发者工具拒绝了项目的 AppID，典型是游客号；换真实 AppID，重试没用）、`APPID_CHECK_FAILED`（开发者工具联网校验 AppID 失败，不是 AppID 无效；已自动重试，查网络后再 `start`）、`AUTOMATOR_NOT_RUNNING`（automator 端口连不上，先 `start`）、`UNKNOWN_ERROR`。跳转失败等其余情况归 `UNKNOWN_ERROR`，看 `message` 与 `hint`。
 
 连接断开恢复分三级：
 0. 自动：动作本身会 `start` 一次再重试，成功时 `data.auto_recovered` 带 `ready_after_ms`。
@@ -296,6 +296,8 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | `open` 返回 `startup_errors` | 小程序启动阶段有致命错误 | 先修代码再 `open` |
 | `start` 返回 `verified=false`（端口在听、小程序未应答） | IDE 仍在编译/加载项目；或项目窗口刚被其它会话的 `cli close` 关掉又重开（SessionEnd 钩子、常驻 bot 等） | 直接再 `start`（可加大 `ready_timeout`）；连续 3 次失败才 `open(cdp_enabled=True)`。`open` 会杀 IDE、冷启动更慢，别把它当第一反应 |
 | `start` 报 `APPID_INVALID` | 项目是游客号（`touristappid`）或空 AppID，开发者工具不给开自动化；截图、console、navigate 也因此不可用，`open` / `compile` 不受影响 | 让用户把 `project.config.json` 的 `appid` 换成有开发者权限的真实 AppID，重新 `open` 再 `start`。**不要重试，也不要重启 IDE** |
+| `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
+| `navigate` 返回 `logs_checked: false` | 没有 CDP（Linux 社区版，或 CDP 未开），跳转成功但没采到日志 | 不能当成「没有报错」；要看报错跑 `inspector(action='console')` |
 | `CLI auto 连续 3 次返回成功但端口未监听`（`AUTOMATOR_NOT_RUNNING`） | 项目窗口没加载完或已关闭（`cli auto` 会假成功；纯 CLI open 后约需 15s） | 先看返回里的 `cli_output_tail` 有没有报错；没有就稍等再 `start`；仍失败 `open(cdp_enabled=True)` 重启后再 `start` |
 | 动作返回 `AUTOMATOR_NOT_RUNNING`（`Failed connecting to ws://localhost:9420`）或 `Connection closed` | 项目窗口被关（其它会话 `cli close`、手动关窗）或 automator 闲置后不应答；动作已自动 `start` 一次仍没救回 | 看 `status` 的 `project_window_open`；手动 `start`（`cli auto` 会重开窗口）→ `page_data`；再失败才 `open(cdp_enabled=True)` |
 | CDP 采集失败 / 采到的全是别的东西 | 未以 `cdp_enabled` 打开，或 9222 被 Chrome 占用（`status` 的 `cdp_port_occupant.kind` 为 `foreign` 即是） | `open(cdp_port=9333)`，之后 inspector / navigate / compile 不传 `cdp_port` 自动沿用；长期设 `WECHAT_CDP_PORT` |

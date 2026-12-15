@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.28)
+# WeChat DevTools MCP Server (v0.9.29)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -43,7 +43,7 @@ Once installed, just ask in plain language, for example:
 **Prerequisites**
 
 - WeChat DevTools 2.x or 1.06.x
-- A project with a **real AppID** you have developer access to. The tourist AppID (`touristappid`) can open and compile, but automation cannot start, so screenshots, logs and navigation are unavailable too
+- A project with a **real AppID** you have developer access to. The tourist AppID (`touristappid`) can open and compile, but automation cannot start, so screenshots, logs and navigation are unavailable too. If you have no Mini Program of your own, the AppID of a Mini Program test account works
 - Node.js ≥ 18
 - [uv](https://docs.astral.sh/uv/): `pip install uv` or `brew install uv` (uv provisions Python ≥ 3.10)
 
@@ -249,6 +249,7 @@ The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not d
 - **CDP capture fails, or only other web pages show up**: `status` reports `cdp_port_occupant.kind: foreign`, meaning another browser holds the port. Use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools then reuse the port without being told.
 - **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE. `null` means it cannot be determined (common on Linux, where there is no CDP); `project_window_open_note` says why.
 - **`start` returns `APPID_INVALID`**: DevTools rejected the project's AppID. The tourist AppID and an empty AppID cannot start automation; switch to a real AppID you have developer access to, then `open` and `start` again. Retrying does not help.
+- **`start` returns `APPID_CHECK_FAILED`**: DevTools could not finish checking the AppID, usually because its own network request failed (the message carries the underlying error, such as `aborted`). The AppID itself is fine. `start` has already retried; check the machine's network and proxy and the login state, then `start` again.
 - **`AUTOMATOR_NOT_RUNNING`**: the automator port is unreachable; run `wechat_automator(action='start')` first. `cli_output_tail` in the result is the raw CLI output.
 - **Garbled Chinese or `UnicodeDecodeError` on Windows**: add `"PYTHONIOENCODING": "utf-8"` to `env`.
 - **Old version still runs after installing**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. ≤ 0.9.10 is incompatible with mcp SDK ≥ 2.0 (`ModuleNotFoundError: mcp.server.fastmcp`) and must be upgraded to ≥ 0.9.11.
@@ -280,9 +281,9 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.29** (2026-12-15): `start` reuses an automator that is already answering instead of restarting it; a failed AppID lookup is retried and reported as `APPID_CHECK_FAILED`, no longer as `APPID_INVALID`; `navigate` no longer says "0 errors" when no logs were collected.
 - **0.9.28** (2026-12-15): when the tourist AppID blocks automation, `start` now returns `APPID_INVALID` instead of a misleading "port not listening"; an unreachable automator is reported as `AUTOMATOR_NOT_RUNNING`; `status` explains why `project_window_open` is `null`.
 - **0.9.27** (2026-12-14): Linux community build supported (AppImage / unpacked tree): the install is discovered automatically; `open`, the automator, compile and screenshots work; there is no CDP on Linux.
-- **0.9.25** (2026-11-30): tool input schemas no longer contain `$ref` / `$defs`, so clients that do not resolve local references (e.g. Glama Inspector) can render the parameter form; the call shape is unchanged.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
