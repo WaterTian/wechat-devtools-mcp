@@ -376,4 +376,4 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 
 ---
 
-*返回 [README](./README.md)*
+*返回 [README](./README_CN.md)*
