@@ -15,6 +15,12 @@
 >
 > Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Codex, Cursor, Trae, Kiro, Antigravity, VS Code and other MCP-capable agents and editors, and with personal agents that have their own cloud computer, such as **Muse** and **Grok Bot**.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/demo.gif" alt="Demo: running in Muse on Ubuntu 24.04. One prompt, and the agent navigates every page, checks the console and captures a full-page long screenshot" width="900" />
+  <br />
+  <sub>Running in Muse on Linux (Ubuntu 24.04, WeChat DevTools community build): one prompt, three pages inspected, one full-page long screenshot.</sub>
+</p>
+
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
 **[Quick Start](#quick-start) · [Tools](#tools) · [Environment Variables](#environment-variables) · [Muse / Grok Bot and other personal agents](#muse-grok-bot-and-other-personal-agents) · [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp) · [FAQ](#faq) · [For AI Agents](#for-ai-agents) · [Changelog](#changelog)**

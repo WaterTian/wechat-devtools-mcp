@@ -15,6 +15,12 @@
 >
 > Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Codex、Cursor、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的 agent 与编辑器，也适用于 **Muse**、**Grok Bot** 这类自带云端电脑的个人 Agent（personal agent）。
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/demo.gif" alt="演示：在 Muse 的 Ubuntu 24.04 上运行，一句话让 AI 逐页跳转、检查 console 并截出整页长图" width="900" />
+  <br />
+  <sub>在 Muse 的 Linux 上运行（Ubuntu 24.04，微信开发者工具社区版）：一句话，巡检三个页面，截出一张整页长图。</sub>
+</p>
+
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
 **[快速开始](#快速开始) · [工具](#工具) · [环境变量](#环境变量) · [Muse / Grok Bot 等个人 Agent](#muse-与-grok-bot-等个人-agent) · [与官方内建 MCP 的关系](#与官方内建-mcp-的关系) · [常见问题](#常见问题) · [给 AI agent](#给-ai-agent) · [版本历史](#版本历史)**
