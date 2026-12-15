@@ -11,29 +11,31 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: let your AI agent compile, preview, take long-page screenshots of, debug and automate WeChat Mini Programs" width="900" />
 </p>
 
-> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so your AI agent can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Codex, Cursor, Trae, Kiro, Antigravity, VS Code and other MCP-capable agents and editors.
+> **Let your AI agent actually see what a Mini Program does at runtime.** Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server, so the agent stops guessing from the code what a page looks like or where it breaks: it **compiles, takes full-page screenshots, reads the logs, taps through and re-tests** by itself.
+>
+> Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Codex, Cursor, Trae, Kiro, Antigravity, VS Code and other MCP-capable agents and editors, and with personal agents that have their own cloud computer, such as **Muse** and **Grok Bot**.
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
-**[Quick Start](#quick-start) · [Tools](#tools) · [Environment Variables](#environment-variables) · [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp) · [FAQ](#faq) · [For AI Agents](#for-ai-agents) · [Changelog](#changelog)**
+**[Quick Start](#quick-start) · [Tools](#tools) · [Environment Variables](#environment-variables) · [Muse / Grok Bot and other personal agents](#muse-grok-bot-and-other-personal-agents) · [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp) · [FAQ](#faq) · [For AI Agents](#for-ai-agents) · [Changelog](#changelog)**
 
 ## What It Does
 
-- **Build and publish**: open a project, compile, generate a preview QR code, upload, build npm
+- **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete. The built-in MCP captures the current viewport only
+- **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered), so the agent gets errors it can act on. The built-in MCP reads a cached buffer only
+- **Task-level workflows**: the companion Skill ships 9 SOPs (setup, UI debugging, exception triage, full-site inspection, mock-based integration tests and more), so the agent follows a procedure instead of trying atomic tools one by one
 - **Automation**: tap, type, read and write page data, call page methods, mock `wx` APIs, run arbitrary JS inside the Mini Program
-- **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete
-- **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered)
-- **Task-level workflows**: the companion Skill ships 9 SOPs (setup, UI debugging, exception triage, full-site inspection, mock-based integration tests and more)
+- **Build and publish**: open a project, compile, generate a preview QR code, upload, build npm
 
 Once installed, just ask in plain language, for example:
 
-- "Compile the project and tell me about any errors"
 - "Take a full-page screenshot of the home page"
 - "Go through every page and list the errors and warnings on each"
 - "Tap the submit button and show me how the page data changes"
 - "Mock the location permission as denied and see how the page copes"
+- "Compile the project and tell me about any errors"
 
-**DevTools 2.x already ships an official MCP. Do I still need this?** They complement each other: stitched long-page screenshots, structured CDP logs and task-level SOPs are things the built-in one does not have. See [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp).
+**DevTools 2.x already ships an official MCP. Do I still need this?** Yes. The first three items above (stitched long-page screenshots, structured CDP logs, task-level SOPs) are things the built-in one does not have. It does cover the last two, and so does this project, so the whole flow runs here by itself when the built-in MCP is not connected or you are still on 1.06.x. See [Relationship to the Built-in MCP](#relationship-to-the-built-in-mcp).
 
 > [!IMPORTANT]
 > "Lean MCP + Rich Skill": the server exposes only 7 aggregated tools; workflows and best practices live in the companion Skill. **Install both**, see [step 4](#4-install-the-skill-required).
@@ -104,7 +106,7 @@ Windows (escape `\` as `\\` in JSON):
 <details>
 <summary><b>Linux (community AppImage / unpacked tree)</b></summary>
 
-Tencent does not publish DevTools for Linux; what is supported here is the community Electron build, verified by a community contributor on 2.02.2609250. The config looks like the macOS one, with these differences:
+Tencent does not publish DevTools for Linux; what is supported here is the community Electron build, verified by a community contributor on 2.02.2609250. Personal agents such as **Muse** and **Grok Bot** run on a cloud Linux computer of their own, so DevTools and this project can be installed there by following this section (tested on Muse). The config looks like the macOS one, with these differences:
 
 - **CLI path**: `WECHAT_DEVTOOLS_CLI` may point at the AppImage, at an unpacked tree, or at `bin/wechat-devtools-cli` inside one. When unset, the server looks for `wechat-devtools-cli` on `PATH`, then `/opt/wechat-devtools-appimage/wechat-devtools.AppImage`, `/opt/wechat-devtools/`, `/usr/bin`, `/usr/local/bin`, `~/.local/bin` and `~/Applications`.
 - **An AppImage is unpacked first**: the first call extracts it to `~/.cache/wechat-devtools-mcp/appimage/` and is noticeably slower. An upgraded AppImage is extracted again automatically; old trees can be deleted by hand. If you already have an unpacked tree, point `WECHAT_DEVTOOLS_ROOT` at it to skip extraction.
@@ -220,14 +222,28 @@ uvx --refresh wechat-devtools-mcp --version
 | `WECHAT_DEVTOOLS_ROOT` | Linux only: an already unpacked community install; when set, the AppImage is not extracted | — |
 | `WECHAT_LINUX_ENABLE_SERVICE_PORT` | Linux only: set to `1` to have the server turn the service port on when it launches the IDE | off |
 
+## Muse, Grok Bot and other personal agents
+
+Personal agents such as Muse and Grok Bot come with an always-on cloud Linux computer of their own. WeChat DevTools and this project can be installed right on that machine, and from then on one chat message is enough to have the agent compile, take full-page screenshots, read the logs or inspect every page. Tested on Muse. Similar agents such as Grok Bot, Dots, OpenClaw and Hermes Agent install the same way; if you run into a problem, please report it in [Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues).
+
+Send this to your agent:
+
+> Read the README at https://github.com/WaterTian/wechat-devtools-mcp. On your own machine, install WeChat DevTools following the "Linux (community build)" notes, then install wechat-devtools-mcp and its companion Skill following the "For AI Agents" section. When done, send me the login QR code to scan, then call `wechat_ide(action='status')` and tell me the self-check result.
+
+- **Platform**: follow the Linux notes in [step 3](#3-add-the-mcp-config). On a machine without a display, start a virtual one first (Xvfb, for example).
+- **Login**: `wechat_ide(action='login', qr_format='image')` produces a QR image; the agent sends it in the chat and you scan it with WeChat.
+- **AppID**: automation, screenshots and logs need a real AppID with developer permission, see [Prerequisites](#quick-start).
+- **Transport**: stdio, started with `uvx wechat-devtools-mcp`.
+
 ## Relationship to the Built-in MCP
 
 WeChat DevTools 2.x has been the official Stable channel since 2026-08-18 (1.06 is no longer offered), and the IDE ships a built-in MCP server (53 atomic tools as of Stable 2.02.2612010, 2 of them deprecated). The two are complementary, not substitutes:
 
 | Scenario | Use |
 |----------|-----|
-| Open project, compile, preview, upload, tap and input, cloud development | On 2.x prefer the built-in MCP |
-| **Stitched long-page screenshots** | This project. The official tool captures the viewport only, downsized to a 1280px JPEG |
+| Open project, compile, preview, upload, tap and input | Both can do it. Prefer the built-in MCP when it is connected to your agent; otherwise use this project for everything |
+| Cloud development | The built-in MCP; not provided here |
+| **Stitched long-page screenshots** | This project. The official tool captures the viewport only and by default downsizes it to a 1280px JPEG |
 | **Structured CDP logs** | This project. Official log tools read a cached buffer only |
 | **Task-level SOPs** (inspection, exception triage, cross-page checks) | This project's Skill |
 | Existing 1.06.x (NW.js) installs | Still supported here; the built-in MCP exists only on 2.x |

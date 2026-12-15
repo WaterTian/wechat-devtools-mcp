@@ -11,29 +11,31 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让 AI Agent 直接编译、预览、长页面截图、调试、自动化小程序" width="900" />
 </p>
 
-> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让 AI Agent 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Codex、Cursor、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的 agent 与编辑器。
+> **让 AI Agent 真正看见小程序的运行结果。** 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，AI 不再对着代码猜页面长什么样、错在哪，而是自己**编译、截长图、读日志、点一遍再复测**。
+>
+> Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Codex、Cursor、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的 agent 与编辑器，也适用于 **Muse**、**Grok Bot** 这类自带云端电脑的个人 Agent（personal agent）。
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
-**[快速开始](#快速开始) · [工具](#工具) · [环境变量](#环境变量) · [与官方内建 MCP 的关系](#与官方内建-mcp-的关系) · [常见问题](#常见问题) · [给 AI agent](#给-ai-agent) · [版本历史](#版本历史)**
+**[快速开始](#快速开始) · [工具](#工具) · [环境变量](#环境变量) · [Muse / Grok Bot 等个人 Agent](#muse-与-grok-bot-等个人-agent) · [与官方内建 MCP 的关系](#与官方内建-mcp-的关系) · [常见问题](#常见问题) · [给 AI agent](#给-ai-agent) · [版本历史](#版本历史)**
 
 ## 能做什么
 
-- **构建与发布**：打开项目、编译、生成预览二维码、上传、构建 npm
+- **长图截图**：自动滚动并拼接整页，识别固定头尾；拍不全时如实上报。官方内建 MCP 只截当前视口
+- **运行时日志**：Console 日志与 CDP 结构化日志（回放采集前的历史、按页面归类、去噪），AI 拿到的是能直接定位的报错。官方内建 MCP 只读缓存
+- **任务级流程**：配套 Skill 提供 9 条 SOP（初始化、UI 调试、异常排查、全页面巡检、Mock 集成测试等），AI 按流程办事，不用把原子工具逐个试一遍
 - **自动化**：点击、输入、读写页面数据、调用页面方法、mock `wx` API、在小程序里执行任意 JS
-- **长图截图**：自动滚动并拼接整页，识别固定头尾；拍不全时如实上报
-- **运行时日志**：Console 日志与 CDP 结构化日志（回放采集前的历史、按页面归类、去噪）
-- **任务级流程**：配套 Skill 提供 9 条 SOP（初始化、UI 调试、异常排查、全页面巡检、Mock 集成测试等）
+- **构建与发布**：打开项目、编译、生成预览二维码、上传、构建 npm
 
 装好后直接用自然语言下指令，例如：
 
-- 「编译一下，有报错告诉我」
 - 「给首页截一张完整长图」
 - 「巡检所有页面，列出每一页的报错和警告」
 - 「点一下提交按钮，看页面数据怎么变」
 - 「把定位权限 mock 成拒绝，看页面怎么处理」
+- 「编译一下，有报错告诉我」
 
-**开发者工具 2.x 已经内建了官方 MCP，还需要它吗？** 两者互补：长图拼接截图、CDP 结构化日志、任务级 SOP 是官方没有的，见[与官方内建 MCP 的关系](#与官方内建-mcp-的关系)。
+**开发者工具 2.x 已经内建了官方 MCP，还需要它吗？** 需要。上面前三项（长图拼接截图、CDP 结构化日志、任务级 SOP）是官方没有的；后两项官方也有，本项目同样齐全，没接官方 MCP 或还在用 1.06.x 时可以独立跑完整流程。见[与官方内建 MCP 的关系](#与官方内建-mcp-的关系)。
 
 > [!IMPORTANT]
 > 「瘦 MCP + 胖 Skill」：MCP Server 只提供 7 个聚合工具，操作流程与最佳实践都在配套 Skill 里。**两者必须一起装**，见[第 4 步](#4-安装-skill必须)。
@@ -104,7 +106,7 @@ Windows（JSON 里 `\` 要写成 `\\`）：
 <details>
 <summary><b>Linux（社区版 AppImage / 解包目录）</b></summary>
 
-腾讯没有发布 Linux 版开发者工具，这里支持的是社区 Electron 构建，由社区贡献者在 2.02.2609250 上验证。配置写法同 macOS，区别如下：
+腾讯没有发布 Linux 版开发者工具，这里支持的是社区 Electron 构建，由社区贡献者在 2.02.2609250 上验证。**Muse**、**Grok Bot** 这类个人 Agent 的云端电脑是 Linux，可以按本节把开发者工具和本项目装在它自己的机器上（已在 Muse 上实测）。配置写法同 macOS，区别如下：
 
 - **CLI 路径**：`WECHAT_DEVTOOLS_CLI` 可以指向 AppImage、解包目录，或其中的 `bin/wechat-devtools-cli`。不设时自动查找：`PATH` 里的 `wechat-devtools-cli`、`/opt/wechat-devtools-appimage/wechat-devtools.AppImage`、`/opt/wechat-devtools/`、`/usr/bin`、`/usr/local/bin`、`~/.local/bin`、`~/Applications`。
 - **AppImage 会先解包**：第一次调用解到 `~/.cache/wechat-devtools-mcp/appimage/`，这一次会明显变慢。AppImage 升级后自动重新解包，旧目录可手动删除。已有解包目录时设 `WECHAT_DEVTOOLS_ROOT` 指向它，跳过解包。
@@ -220,14 +222,28 @@ uvx --refresh wechat-devtools-mcp --version
 | `WECHAT_DEVTOOLS_ROOT` | 仅 Linux：已解包的社区版安装目录，设了就不解包 AppImage | — |
 | `WECHAT_LINUX_ENABLE_SERVICE_PORT` | 仅 Linux：设为 `1` 时由 MCP 在拉起 IDE 时打开服务端口 | 不开 |
 
+## Muse 与 Grok Bot 等个人 Agent
+
+Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云端 Linux 电脑，可以把微信开发者工具和本项目直接装在它自己的机器上，之后在聊天里说一句话，就能让它编译、截长图、查日志、巡检页面。已在 Muse 上实测；Grok Bot、Dots、OpenClaw、Hermes Agent 等同类 Agent 按同样方式安装，遇到问题欢迎到 [Issues](https://github.com/WaterTian/wechat-devtools-mcp/issues) 反馈。
+
+把下面这段话发给你的 Agent：
+
+> 读 https://github.com/WaterTian/wechat-devtools-mcp 的 README，在你自己的机器上按「Linux（社区版）」的说明装好微信开发者工具，再按「给 AI agent」一节装好 wechat-devtools-mcp 和配套 Skill。装完把登录二维码发给我扫码，然后调 `wechat_ide(action='status')`，把自检结果告诉我。
+
+- **平台**：按[第 3 步](#3-写入-mcp-配置)里的 Linux 说明配置。机器没有图形界面时，先起一个虚拟显示（如 Xvfb）。
+- **登录**：`wechat_ide(action='login', qr_format='image')` 生成二维码图片，由 Agent 发到聊天里，用微信扫码。
+- **AppID**：自动化、截图、日志需要有开发者权限的真实 AppID，见[前置条件](#快速开始)。
+- **传输**：stdio，启动命令 `uvx wechat-devtools-mcp`。
+
 ## 与官方内建 MCP 的关系
 
 微信开发者工具 2.x 自 2026-08-18 起为官方 Stable（1.06 已下架），IDE 内建了 MCP Server（Stable 2.02.2612010 为 53 个原子工具，其中 2 个已废弃）。两者互补，不是替代：
 
 | 场景 | 用谁 |
 |------|------|
-| 打开项目、编译、预览、上传、点击输入、云开发 | 2.x 优先用官方内建 MCP |
-| **长图拼接截图** | 本项目。官方只截视口，并压到长边 1280 的 JPEG |
+| 打开项目、编译、预览、上传、点击输入 | 两者都能做。官方 MCP 已接入当前 agent 时优先用官方，没接入就全部用本项目 |
+| 云开发 | 官方内建 MCP，本项目不提供 |
+| **长图拼接截图** | 本项目。官方只截视口，默认还会压到长边 1280 的 JPEG |
 | **CDP 结构化日志** | 本项目。官方只读缓存 |
 | **任务级 SOP**（巡检、异常排查、跨页面校验） | 本项目的 Skill |
 | 存量 1.06.x（NW.js） | 本项目继续兼容；官方内建 MCP 只有 2.x 有 |
