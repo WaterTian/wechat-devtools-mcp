@@ -52,7 +52,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 
 ### 环境分流规则（IDE 2.x 内建 MCP）
 
-开发者工具 2.x（2026-08-18 起为官方 Stable）在 `http://127.0.0.1:<ide_port>/mcp` 内建 MCP Server（49 个原子工具，2 个已废弃；Stable 2.02.2609250 内置 skill 0.3.11）。`official_mcp.available: true` 且官方 MCP 已接入当前 agent 时：
+开发者工具 2.x（2026-08-18 起为官方 Stable）在 `http://127.0.0.1:<ide_port>/mcp` 内建 MCP Server（53 个原子工具，2 个已废弃；Stable 2.02.2612010 内置 skill 0.3.16）。`official_mcp.available: true` 且官方 MCP 已接入当前 agent 时：
 
 | 操作 | 交给谁 |
 |------|--------|

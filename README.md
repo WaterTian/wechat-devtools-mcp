@@ -8,10 +8,10 @@
 [![English](https://img.shields.io/badge/lang-English-blue.svg)](./README_EN.md)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让编辑器里的 AI 直接编译、预览、调试、自动化测试小程序" width="900" />
+  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让 AI Agent 直接编译、预览、调试、测试小程序" width="900" />
 </p>
 
-> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让编辑器里的 AI 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Cursor、Codex、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的编辑器。
+> 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，让 AI Agent 直接完成小程序的**编译、预览、调试、自动化测试**闭环。Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Codex、Cursor、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的 agent 与编辑器。
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -220,7 +220,7 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## 与官方内建 MCP 的关系
 
-微信开发者工具 2.x 自 2026-08-18 起为官方 Stable（1.06 已下架），IDE 内建了 MCP Server（49 个原子工具，其中 2 个已废弃）。两者互补，不是替代：
+微信开发者工具 2.x 自 2026-08-18 起为官方 Stable（1.06 已下架），IDE 内建了 MCP Server（Stable 2.02.2612010 为 53 个原子工具，其中 2 个已废弃）。两者互补，不是替代：
 
 | 场景 | 用谁 |
 |------|------|

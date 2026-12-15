@@ -8,10 +8,10 @@
 [![中文文档](https://img.shields.io/badge/lang-中文文档-red.svg)](./README.md)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: compile, preview, debug and auto-test WeChat Mini Programs from your AI editor" width="900" />
+  <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: let your AI agent compile, preview, debug and test WeChat Mini Programs" width="900" />
 </p>
 
-> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so the AI in your editor can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Cursor, Codex, Trae, Kiro, Antigravity, VS Code and other MCP-capable editors.
+> Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server so your AI agent can **compile, preview, debug and auto-test** Mini Programs end to end. Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Codex, Cursor, Trae, Kiro, Antigravity, VS Code and other MCP-capable agents and editors.
 
 <!-- mcp-name: io.github.WaterTian/wechat-devtools-mcp -->
 
@@ -220,7 +220,7 @@ uvx --refresh wechat-devtools-mcp --version
 
 ## Relationship to the Built-in MCP
 
-WeChat DevTools 2.x has been the official Stable channel since 2026-08-18 (1.06 is no longer offered), and the IDE ships a built-in MCP server (49 atomic tools, 2 of them deprecated). The two are complementary, not substitutes:
+WeChat DevTools 2.x has been the official Stable channel since 2026-08-18 (1.06 is no longer offered), and the IDE ships a built-in MCP server (53 atomic tools as of Stable 2.02.2612010, 2 of them deprecated). The two are complementary, not substitutes:
 
 | Scenario | Use |
 |----------|-----|
