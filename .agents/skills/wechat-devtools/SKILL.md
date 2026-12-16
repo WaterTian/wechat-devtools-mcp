@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.35
+version: 0.9.36
 description: 微信开发者工具 MCP —— 小程序编译、预览、长图截图、日志排查、自动化测试与多机型适配巡检
 ---
 
-# Wechat DevTools MCP Skill (v0.9.35)
+# Wechat DevTools MCP Skill (v0.9.36)
 
 ## 前置条件
 
@@ -80,7 +80,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | action | 功能 | 关键参数 / 返回 |
 |--------|------|----------------|
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 上是谁：被别的浏览器占着直接报 `CDP_PORT_OCCUPIED` 不杀 IDE；否则 kill 已运行的 IDE、带 CDP 端口重启，等小程序 target 就绪后做启动健康检查 | `cdp_port`（默认 `WECHAT_CDP_PORT` 或 9222；成功后同会话 inspector/navigate/compile 不传即沿用）；返回 `ide_runtime`、`cdp_ready`、`project_opened`；有 error 时 `success:false` + `startup_errors` |
-| `login` / `is_login` | 扫码登录 / 查登录态 | `qr_format`；`logged_in` |
+| `login` / `is_login` | 扫码登录 / 查登录态 | `qr_format`；`logged_in`（读开发者工具返回的真实状态；带 `login_state_unverified: true` 时只是推断，以预览 / 上传的结果为准） |
 | `close` / `quit` | 关项目窗口 / 退出 IDE（等进程真正消失，上限 10s） | `quit` 返回 `exited` |
 | `status` | 环境诊断 | `service_port_enabled`、`ide_port`、`official_mcp`、`mcp_version`、`skill_version`（项目内副本，不一致给 hint）、`cdp_port` / `cdp_port_occupant`（端口上是 IDE 还是别的浏览器）、`project_window_open`、`project_window_mode`（`lite` 精简窗口 / `full` 完整窗口；没有调试端口时为 `null`，原因见 `project_window_mode_note`，一般不用为它重启） |
 | `devices` | 模拟器机型列表（需开发者工具 2.02.2612010+；IDE 没开时会被拉起） | 返回 `current`（当前机型名）、`devices[{name, os, desc}]`、`presets`（8 个代表机型，`available` 标明这版 IDE 有没有） |
@@ -135,6 +135,7 @@ evaluate 用法：
 - **截图一律带 `page_path`**（不匹配时自动跳转）。不带就是截「当前页」，而当前页可能已被重启、失联恢复或别的会话换掉。返回的 `page` 是实际截到的页面，用图前对一下。拍到一半页面变了会直接报失败（多半是别的会话在操作同一个开发者工具）。
 - 数据异步加载的页面传 `wait_for_selector`（如列表项 `.goods-card`，`wait_timeout_ms` 默认 5000），等元素出现再截，避免拍到骨架屏。
 - 只在用户要求或需要视觉确认时截图；fixed/absolute 弹窗蒙层可能拍不到，以 `page_data` 为准。
+- **拼对比图**：`action='compare'` 把已有的几张截图并排拼成一张带标注的图，不连模拟器。`images`（2 ~ 12 张的路径，用截图返回的 `path`）、`labels`（每张图上方的标注，可以写中文，数量与 `images` 一致）；`title`（顶部一行标题，写页面名或路径）；`column_width` 默认 360，`max_height` 默认 2000（超出的裁掉，图上注明还有多少没显示，`0` 不裁），每行最多 4 张且各行尽量一样多、`columns` 可改；`output_path` 以 `.jpg` 结尾存 JPEG，体积小，适合发群。返回 `labels_drawn: false` 表示本机没找到中文字体、标注没画上去，发图时把 `message` 里给的各列顺序一并写上。
 
 先看 `message` 有无 ⚠。以下情况图看着连续但不完整：
 
@@ -284,6 +285,9 @@ wechat_screenshot(page_path=page,                    # ③ 必须带 page_path�
                   wait_for_selector='<页面关键元素>')
 # 全部跑完或中途失败，都要：
 wechat_ide(action='set_device', device=原机型)       # ④ 切回去，机型会被 IDE 记住
+wechat_screenshot(action='compare',                  # ⑤ 拼成一张对比图再看、再发；images 用各次截图返回的 path
+                  images=[...], labels=['小屏 iPhone 12/13 mini', ...],
+                  title='商城页 pages/mall/index')
 ```
 
 - **代表机型**（`presets`）：小屏 iPhone 12/13 mini、主流 iPhone 17、大屏 iPhone 14/15 Pro Max、安卓 Pixel 9、鸿蒙 HUAWEI Mate 80、折叠屏 iPhone Duo 外 / 内、平板 iPad mini 6/7。用户没指定就跑这 8 个，每个约 15 秒；只想快速看一眼时跑小屏、主流、折叠屏外屏 3 个。
@@ -292,7 +296,7 @@ wechat_ide(action='set_device', device=原机型)       # ④ 切回去，机型
 - **首次使用** `devices` / `set_device` 返回 `CLIENT_AUTH_REQUIRED`：请用户在开发者工具弹出的「MCP 客户端授权」窗口点「允许」，然后重试一次。不要连续重试。
 - 大屏机型截图常带 `low_resolution: true`（模拟器被缩得更小）：看布局够用，小字用 `element_info` 核对；有人在电脑前可请他把项目窗口拉高。
 - `set_device` 的 `ready_after_ms` 只是等小程序重启就绪用的时间，机型之间有快慢属正常。
-- 要发对比图得自己拼（工具只出单张长图）：给每张图标机型名时确认字体支持中文，否则「鸿蒙」「折叠屏」会变成方块，拿不准就用英文标注；长图很高时可用 `full_page=false` 只比首屏。
+- **对比图**：不要自己写脚本拼（字体不对时中文标注会变成方块），用 `wechat_screenshot(action='compare')`。标注写「类别 + 机型名」，如「折叠屏外屏 iPhone Duo 外」。8 个机型默认排成 2 行 × 4 列；默认每张只保留上面 2000 像素，问题多在首屏和顶栏，要整页对比传 `max_height=0`。
 - 巡检期间不要有别的会话操作同一个开发者工具：别的会话一跳转，截图就会报「跳转失败」。
 
 ## CDP 日志策略
@@ -335,8 +339,10 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | 动作返回 `AUTOMATOR_NOT_RUNNING`（`Failed connecting to ws://localhost:9420`）或 `Connection closed` | 项目窗口被关（其它会话 `cli close`、手动关窗）或 automator 闲置后不应答；动作已自动 `start` 一次仍没救回 | 看 `status` 的 `project_window_open`；手动 `start`（`cli auto` 会重开窗口）→ `page_data`；再失败才 `open(cdp_enabled=True)` |
 | `start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗 | 开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成精简窗口（`status` / `start` 的 `project_window_mode` 为 `lite`） | 正常现象，自动化、日志、截图照常，不要为此重启 IDE。挡视线：点窗口右上角的图钉取消置顶。截图偏小：把窗口拉高。要用编辑器：`close` 后 `open` 得到完整窗口，但下次 `start` 仍会换回精简窗口 |
 | `start` 报 `APPID_INVALID` | 项目是游客号（`touristappid`）或空 AppID，开发者工具不给开自动化；截图、console、navigate 也因此不可用，`open` / `compile` 不受影响 | 让用户把 `project.config.json` 的 `appid` 换成有开发者权限的真实 AppID，重新 `open` 再 `start`。**不要重试，也不要重启 IDE** |
-| `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
+| `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类，不论它以哪种错误码或退出码报出来），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
 | `Using AppID: undefined` / `appid missing` | project_path 指向子目录 / 未登录 | 改为含 `project.config.json` 的根目录；`is_login` |
+| `start` 报 `PROJECT_PATH_MISSING`「项目目录不存在」 | `WECHAT_PROJECT_PATH` 或 `project_path` 解析出来的目录不存在（`message` 写明是哪个路径、来自哪里） | 改成绝对路径；相对路径按 MCP 服务的启动目录解析、`~` 按当前用户主目录解析 |
+| `preview` / `upload` 报「开发者工具说还没有登录」 | 登录已失效 | `login(qr_format='terminal')` 重新扫码后重试 |
 | 工具行为异常 / 参数对不上（IDE 2.x） | 注册名撞车：官方 bridge 也叫 `wechat-devtools` | 注册名改 `wechat-devtools-mcp`；`status` 的 `mcp_version` 可确认调到谁 |
 
 ### 跳转、日志与元素

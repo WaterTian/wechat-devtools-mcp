@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.35)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.36)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -54,7 +54,7 @@ IDE 生命周期管理。
 |--------|------|-------------|
 | `open` | `cdp_enabled=true`：kill 已运行的 IDE，带 `--remote-debugging-port` 重启。IDE 2.x 为两步式：等 CDP 端口与 IDE 服务端口都监听后再由 CLI 打开项目（1.x 直接透传 `--project`）。随后等小程序 target 出现，采集 3 秒 CDP 日志做启动健康检查，有 error 即返回 `success:false` + `startup_errors` + `cdp_summary`。`cdp_enabled=false`：只执行 `cli open`，不重启 IDE。Linux 社区版始终只执行 `cli open`（完整模式），忽略 `cdp_enabled` | `cdp_enabled`、`cdp_port`、`ide_runtime`（`nwjs` / `electron` / `win32` / `linux`，`win32` 表示 Windows 两个布局探测点都不存在、沿用旧推导；`linux` 时 `cdp_enabled` 恒为 `false`）、`cdp_ready`、`project_opened`（后两者仅 2.x）、`miniprogram_targets_ready`（`false` 时 message 带 ⚠：项目可能没在带 CDP 的实例里打开，先 `start` 试探、不行重试 `open`） |
 | `login` | 生成登录二维码，需手机扫码 | `stdout` |
-| `is_login` | 查登录态 | `logged_in`、`stdout` |
+| `is_login` | 查登录态。读的是开发者工具返回的 `{"login": true/false}`（没登录时这条命令同样正常结束，不能按是否成功判断） | `logged_in`、`stdout`；输出里读不到状态时按命令是否成功推断，并带 `login_state_unverified: true` |
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
 | `quit` | 退出 IDE 进程，并等进程真正消失（macOS pgrep / Windows tasklist 轮询，上限 10s） | `exited: true/false`（判断不了时为 `null`） |
 | `devices` | 查询模拟器机型列表与当前机型。走开发者工具自带的 `wechatide` 命令，需 2.02.2612010+；IDE 没在运行时会被拉起并打开项目窗口（约 5s）。客户端名（默认 `wechat-devtools-mcp`，可用环境变量 `WECHAT_IDE_CLIENT_NAME` 改）首次使用要用户在开发者工具里点一次「允许」，未授权时返回 `CLIENT_AUTH_REQUIRED`。在开发者工具「设置 → 安全」里配了 CLI 访问令牌的，把它设到环境变量 `WECHAT_DEVTOOLS_CLI_TOKEN` | `current`（当前机型名）、`total`、`devices[{name, os, desc}]`、`presets[{name, kind, available}]`（多机型巡检的 8 个代表机型，`available` 表示这版 IDE 的机型列表里有没有） |
@@ -67,7 +67,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.35",
+    "mcp_version": "0.9.36",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -84,7 +84,7 @@ IDE 生命周期管理。
     "project_window_open": true,
     "project_window_open_via": "cdp",
     "project_window_mode": "lite",
-    "skill_version": "0.9.35",
+    "skill_version": "0.9.36",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -277,13 +277,14 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 
 ## 5. wechat_screenshot
 
-模拟器截图，默认滚动拼接长图，保存为 PNG。前提：已 `start`。
+模拟器截图，默认滚动拼接长图，保存为 PNG。前提：已 `start`。`action='compare'` 时不截图，而是把几张已有的截图拼成对比图（见本节末尾），不需要 `start`。
 
 ### 参数
 
 | 参数 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
-| `output_path` | string | null | 留空存到 `<project_path>/screenshots/screenshot_<时间戳>.png`，父目录自动创建 |
+| `action` | string | `capture` | `capture` 截图 / `compare` 拼对比图 |
+| `output_path` | string | null | 留空存到 `<project_path>/screenshots/screenshot_<时间戳>.png`（`compare` 为 `compare_<时间戳>.png`），父目录自动创建 |
 | `auto_port` | int | `9420` | 自动化端口 |
 | `overlap` | int | `50` | 分段重叠像素 |
 | `full_page` | bool | `true` | `false` 只截当前视口 |
@@ -291,6 +292,12 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 | `page_path` | string | null | 当前页不匹配时先跳转 |
 | `wait_for_selector` | string | null | 截图前先等该选择器的元素出现；超时仍照常截图 |
 | `wait_timeout_ms` | int | `5000` | `wait_for_selector` 的最长等待（毫秒），100 ~ 30000 |
+| `images` | string[] | null | `compare` 必填：2 ~ 12 张截图的路径，按顺序从左到右、从上到下排；相对路径按项目目录解析 |
+| `labels` | string[] | null | `compare`：每张图上方的标注，数量须与 `images` 一致，可以写中文；不给就用文件名 |
+| `column_width` | int | `360` | `compare`：每张图缩放到的宽度（像素），120 ~ 1080 |
+| `max_height` | int | `2000` | `compare`：每张图最多保留的高度（缩放后的像素），超出的裁掉并在底部渐隐；`0` 不裁 |
+| `columns` | int | null | `compare`：每行几张（1 ~ 8）。默认最多 4 张并让各行尽量一样多（8 张排 4 + 4，5 张排 3 + 2） |
+| `title` | string | null | `compare`：顶部一行标题（最多 80 字），建议写页面名或路径 |
 
 ### 返回示例
 
@@ -319,6 +326,34 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 拼接质量诊断字段只在异常时出现，且 `message` 会带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（底部没拍到）、`content_gaps: N`（N 处内容丢失，增大 `overlap`）、`detection_confident: false`（固定头尾识别不可靠）、`height_verified: false`（页面高度只量出一屏、又读不到滚动位置去复核，图可能只是首屏，用 `full_page=false` + `scroll_top` 分段核对）。页面高度量小了、靠滚动探测才拍全时附 `height_source: "scroll_probe"`；开拍前量到只有一屏、拍完第一屏内容才加载出来（小程序刚重启时常见）会重拍并附 `height_source: "remeasured"`。两者都不算警告。`fixed_header` / `fixed_footer` 为识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，值为识别到的圆角半径（物理像素）。
 
 传了 `wait_for_selector` 时返回 `selector_found` 与 `selector_waited_ms`。`selector_found: false` 表示超时未等到：图照常给，但可能是加载中或空状态，`message` 带 ⚠，应核对选择器或用 `page_data` 确认数据。
+
+### `action='compare'`：对比图
+
+把几张截图并排拼成一张：各图等比缩放到同一列宽、顶部对齐，黑色底（与截图四角涂黑的圆角外侧同色），每张图上方一行标注，可加一行总标题。纯图像处理，不连模拟器，8 张长图约 1 秒。
+
+```json
+{
+  "success": true,
+  "data": {
+    "path": "/Users/me/Projects/mini-app/screenshots/compare_20261216_120000.png",
+    "width": 1520, "height": 2736, "file_size": 2495499,
+    "per_row": 4, "rows": 2,
+    "labels_drawn": true, "label_font": "PingFang.ttc",
+    "images": [
+      {"index": 1, "label": "小屏 iPhone 12/13 mini", "source": "…/home-1.png", "shown_height": 1880, "full_height": 1880},
+      {"index": 2, "label": "主流 iPhone 17", "source": "…/home-2.png", "shown_height": 2000, "full_height": 2213, "cropped": true}
+    ],
+    "cropped": 1
+  },
+  "message": "对比图已生成：8 张图，每行 4 张、共 2 行，已保存至 …。"
+}
+```
+
+- **标注**用系统自带的中文字体画（macOS 苹方 / 冬青黑 / 华文黑体，Windows 微软雅黑 / 等线 / 黑体，Linux 先问 `fc-match`，再找 Noto CJK / 文泉驿），`label_font` 是用到的字体文件名。标注太长先缩小字号，再截断加「…」。
+- **找不到字体**时图照拼、标注不画（不会画成方块），返回 `labels_drawn: false`，`message` 带 ⚠ 并按顺序列出各列是什么；用环境变量 `WECHAT_LABEL_FONT` 指定一个字体文件（`.ttf` / `.otf` / `.ttc`）即可。字体里缺某些字时返回 `missing_glyphs`。
+- **裁剪**：缩放后超过 `max_height` 的图只保留上半截，底部渐隐并写明「下方还有 N% 未显示」，该项带 `cropped: true`，顶层 `cropped` 是被裁的张数；要完整长图传 `max_height=0`。
+- **格式**：`output_path` 以 `.jpg` / `.jpeg` 结尾存 JPEG（质量 85，约为 PNG 的三分之一大小），否则 PNG。
+- 失败：`images` 不足 2 张或 `labels` 数量不对返回 `PARAM_MISSING`；文件不存在或读不了返回 `UNKNOWN_ERROR`，`message` 指出是哪一张。
 
 跳转失败等 JS 侧错误会带 `hint`（如「末尾可能需要 /index」）。fixed / absolute 弹窗蒙层可能拍不到。automator 失联自动恢复后附 `auto_recovered`。
 
@@ -406,7 +441,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 |------------|------|------|
 | `PARAM_MISSING` | 必填参数缺失（如 `selector`、`version`、`evaluate` 缺 `fn_source` / `expression`） | 按 `hint` 补参数 |
 | `CLI_NOT_FOUND` | 找不到开发者工具 CLI 或 IDE 主程序 | 检查 `WECHAT_DEVTOOLS_CLI` |
-| `PROJECT_PATH_MISSING` | 项目路径未配置 | 配置 `WECHAT_PROJECT_PATH` 或传 `project_path` |
+| `PROJECT_PATH_MISSING` | 项目路径未配置；或 `start` 时解析出来的项目目录不存在（`message` 写明路径与来源） | 配置 `WECHAT_PROJECT_PATH` 或传 `project_path`，写绝对路径。相对路径按 MCP 服务的启动目录解析，`~` 与 `$VAR` 会展开 |
 | `NODE_NOT_FOUND` | Node.js 不可用 | 安装 Node.js 并加入 PATH |
 | `CLI_TIMEOUT` | CLI 超时（默认 30 秒） | 开启服务端口；`wechat_ide(action='open')` |
 | `CDP_PORT_OCCUPIED` | `open` / `inspector cdp` 的 CDP 端口上是别的浏览器（常见：常驻 Chrome 的 9222） | 换 `cdp_port`（如 9333）重试，或设 `WECHAT_CDP_PORT`；`compile` / `navigate` 遇到同样情况不报错、只跳过 CDP 采集并在 `message` 打 ⚠ |

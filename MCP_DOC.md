@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.35)
+# MCP 工具箱完整文档 (v0.9.36)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -41,7 +41,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 |--------|------|------------|
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 占用者，再 kill 已运行的 IDE 带 CDP 重启，等小程序 target 就绪后做启动健康检查。Linux 社区版只走 CLI 打开完整模式，忽略 `cdp_enabled` | — |
 | `login` | 登录，生成二维码供扫码 | — |
-| `is_login` | 检查是否已登录 | — |
+| `is_login` | 检查是否已登录（读开发者工具返回的真实登录状态） | — |
 | `close` | 关闭指定项目窗口 | — |
 | `quit` | 退出整个 IDE，等进程真正消失后返回 `exited`（macOS 用 pgrep、Windows 用 tasklist 轮询，上限 10s） | — |
 | `status` | 环境诊断：CLI / 项目路径 / Node.js / 服务端口 / CDP 端口占用者 / 项目窗口 / skill 副本版本 / 官方内建 MCP，只读 | — |
@@ -237,6 +237,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 
 | 参数 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
+| `action` | string | `capture` | `capture` 截图；`compare` 把几张已有的截图拼成对比图（见下） |
 | `output_path` | string | null | 截图保存路径。留空存到 `<project_path>/screenshots/screenshot_<时间戳>.png`，父目录自动创建 |
 | `auto_port` | int | `9420` | 自动化端口 |
 | `overlap` | int | `50` | 分段重叠像素数，防止内容截断；出现 `content_gaps` 时调大（如 150） |
@@ -245,8 +246,16 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `page_path` | string | null | 当前页不匹配时先跳转到该页（tabBar 页走 `switchTab`，其余 `navigateTo`） |
 | `wait_for_selector` | string | null | 截图前先等该 CSS 选择器的元素出现（如列表项 `.goods-card`），适合数据异步加载的页面。超时仍照常截图 |
 | `wait_timeout_ms` | int | `5000` | `wait_for_selector` 的最长等待（毫秒），范围 100 ~ 30000 |
+| `images` | string[] | null | `compare` 必填：2 ~ 12 张截图的路径，按顺序排；相对路径按项目目录解析 |
+| `labels` | string[] | null | `compare`：每张图上方的标注，数量须与 `images` 一致，可以写中文；不给就用文件名 |
+| `column_width` | int | `360` | `compare`：每张图缩放到的宽度（像素） |
+| `max_height` | int | `2000` | `compare`：每张图最多保留的高度，超出的裁掉并在底部渐隐；`0` 不裁 |
+| `columns` | int | null | `compare`：每行几张，默认最多 4 张并让各行尽量一样多 |
+| `title` | string | null | `compare`：顶部一行标题，建议写页面名或路径 |
 
 **返回字段**：`path`、`page`（实际截到的页面路径；拍到一半页面变了会返回失败并丢弃这张图）、`width`、`height`、`scale`（图宽 ÷ 截图对应的逻辑宽；低于 1.5 时另有 `low_resolution: true` 且 message 带 ⚠——模拟器在开发者工具窗口里被缩小了，有人在电脑前就把项目窗口拉高后重截，否则照常看布局、小字用 `element_info` / `page_data` 核对；完整说明每个服务进程只给一次）、`segments`、`file_size`、`fixed_header` / `fixed_footer`（识别到的固定区高度，物理像素）、`frame_corner_radius`（开发者工具 2.x 截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，此为识别到的圆角半径，物理像素；没有机框圆角时不出现）。拼接不完整时追加诊断字段且 message 带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（超分段上限，底部没拍到）、`content_gaps: N`（N 处内容丢失）、`detection_confident: false`（固定头尾识别不可靠）、`height_verified: false`（页面高度只量出一屏、又读不到滚动位置去复核，这张图可能只是首屏，用 `full_page=false` + `scroll_top` 分段核对）。页面高度量小了、靠滚动探测才拍全时附 `height_source: "scroll_probe"`；开拍前量到只有一屏、拍完第一屏内容才加载出来时会重拍并附 `height_source: "remeasured"`（都不算警告）。传了 `wait_for_selector` 时返回 `selector_found` 与 `selector_waited_ms`；`selector_found: false` 表示超时未等到，图里可能是加载中或空状态，message 带 ⚠。automator 失联自动恢复后附 `auto_recovered`。
+
+**对比图（`action='compare'`）**：多机型适配巡检后，把各机型的长图并排拼成一张带标注的图——统一列宽、顶部对齐，超过 `max_height` 的只保留上半截并在图上注明还有多少没显示。不连模拟器，不需要 `start`。标注用系统自带的中文字体画，中文不会成方块；本机没有可用字体时图照拼、标注不画，返回 `labels_drawn: false` 并在 message 里按顺序列出各列，可用环境变量 `WECHAT_LABEL_FONT` 指定字体文件。`output_path` 以 `.jpg` 结尾存 JPEG。返回 `path`、`width`、`height`、`per_row`、`rows`、`labels_drawn`、`label_font`、`images`（每张的标注、来源、是否被裁）、`cropped`（被裁的张数）。
 
 ---
 

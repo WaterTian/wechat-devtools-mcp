@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.35)
+# 微信开发者工具 MCP Server (v0.9.36)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -11,7 +11,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp：让 AI Agent 直接编译、预览、长页面截图、调试、自动化小程序" width="900" />
 </p>
 
-> **让 AI Agent 真正看见小程序的运行结果。** 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，AI 不再对着代码猜页面长什么样、错在哪，而是自己**编译、截长图、读日志、点一遍再复测**。
+> **让 AI Agent 真正看见微信小程序的运行结果。** 把微信开发者工具封装为 [MCP](https://modelcontextprotocol.io/) 服务，AI 不再对着代码猜页面长什么样、错在哪，而是自己**编译、截长图、读日志、点一遍再复测**。
 >
 > Windows / macOS / Linux（社区版），已上架官方 MCP Registry。适用于 Claude Code、Codex、Cursor、Trae、Kiro、Antigravity、VS Code 等支持 MCP 的 agent 与编辑器，也适用于 **Muse**、**Grok Bot** 这类自带云端电脑的个人 Agent（personal agent）。
 
@@ -28,6 +28,7 @@
 ## 能做什么
 
 - **长图截图**：自动滚动并拼接整页，识别固定头尾；拍不全时如实上报
+- **多机型对比图**：切换模拟器机型逐个截图，再拼成一张带机型标注的对比图，一眼看出哪种屏幕上布局出了问题（切换机型需开发者工具 2.02.2612010 或更高版本）
 - **运行时日志**：Console 日志与 CDP 结构化日志（回放采集前的历史、按页面归类、去噪），AI 拿到的是能直接定位的报错
 - **任务级流程**：配套 Skill 提供 10 条 SOP（初始化、UI 调试、异常排查、全页面巡检、多机型适配巡检、Mock 集成测试等），AI 按流程办事，不用把原子工具逐个试一遍
 - **自动化**：点击、输入、读写页面数据、调用页面方法、mock `wx` API、在小程序里执行任意 JS
@@ -37,7 +38,7 @@
 
 - 「给首页截一张完整长图」
 - 「巡检所有页面，列出每一页的报错和警告」
-- 「把首页在小屏、折叠屏、平板上各截一张长图，看看布局有没有问题」
+- 「把首页在小屏、折叠屏、平板上各截一张长图，拼成一张对比图，看看布局有没有问题」
 - 「点一下提交按钮，看页面数据怎么变」
 - 「把定位权限 mock 成拒绝，看页面怎么处理」
 - 「编译一下，有报错告诉我」
@@ -111,7 +112,7 @@ Windows（JSON 里 `\` 要写成 `\\`）：
 <details>
 <summary><b>Linux（社区版 AppImage / 解包目录）</b></summary>
 
-腾讯没有发布 Linux 版开发者工具，这里支持的是社区 Electron 构建，由社区贡献者在 2.02.2609250 上验证。**Muse**、**Grok Bot** 这类个人 Agent 的云端电脑是 Linux，可以按本节把开发者工具和本项目装在它自己的机器上（已在 Muse 上实测）。配置写法同 macOS，区别如下：
+腾讯没有发布 Linux 版开发者工具，这里支持的是社区 Electron 构建，已在 2.02.2609250 与 2.02.2612010 上验证。**Muse**、**Grok Bot** 这类个人 Agent 的云端电脑是 Linux，可以按本节把开发者工具和本项目装在它自己的机器上（已在 Muse 上实测）。配置写法同 macOS，区别如下：
 
 - **CLI 路径**：`WECHAT_DEVTOOLS_CLI` 可以指向 AppImage、解包目录，或其中的 `bin/wechat-devtools-cli`。不设时自动查找：`PATH` 里的 `wechat-devtools-cli`、`/opt/wechat-devtools-appimage/wechat-devtools.AppImage`、`/opt/wechat-devtools/`、`/usr/bin`、`/usr/local/bin`、`~/.local/bin`、`~/Applications`。
 - **AppImage 会先解包**：第一次调用解到 `~/.cache/wechat-devtools-mcp/appimage/`，这一次会明显变慢。AppImage 升级后自动重新解包，旧目录可手动删除。已有解包目录时设 `WECHAT_DEVTOOLS_ROOT` 指向它，跳过解包。
@@ -186,6 +187,8 @@ Skill 含 10 条 SOP、7 个工具的全 action 速查、CDP 渐进排查策略�
 | `cdp_port_occupant.kind` | `none` 或 `ide` | `foreign` 表示端口被别的浏览器占着，设 `WECHAT_CDP_PORT=9333` |
 | `skill_version` | 等于 `mcp_version` | 重跑第 4 步 |
 
+预览、上传和自动化还要求开发者工具已登录：再调一次 `wechat_ide(action='is_login')`，返回 `logged_in: false` 时用 `wechat_ide(action='login')` 扫码。
+
 ### 升级
 
 ```bash
@@ -205,7 +208,7 @@ uvx --refresh wechat-devtools-mcp --version
 | `wechat_build` | 构建与发布<br>`compile` `preview` `upload` `build_npm` `cache_clean` |
 | `wechat_automator` | 自动化交互与运行时查询<br>`start` `tap` `input` `element_info` `set_data` `call_method` `call_wx` `mock_wx` `evaluate` `page_stack` `page_data` `system_info` `storage` |
 | `wechat_inspector` | 运行时日志采集<br>`console` `cdp` |
-| `wechat_screenshot` | 长图拼接截图<br>`full_page` `page_path` `scroll_top` `wait_for_selector` |
+| `wechat_screenshot` | 长图拼接截图；把多张截图拼成带标注的对比图<br>`full_page` `page_path` `scroll_top` `wait_for_selector` `action='compare'` |
 | `wechat_navigate` | 跳转并采集 CDP 日志<br>`page_path` |
 | `wechat_file` | 项目文件读取<br>`project_info` `list_pages` `read_page` `read_file` |
 
@@ -225,6 +228,7 @@ uvx --refresh wechat-devtools-mcp --version
 | `WECHAT_AUTOMATOR_READY_TIMEOUT` | `start` 等 automator 首次应答的秒数，大项目冷启动可加大 | `45` |
 | `NODE_PATH` | Node.js 可执行文件 | `node` |
 | `WECHAT_IDE_CLIENT_NAME` | `devices` / `set_device` 向开发者工具申请授权时用的客户端名，改名要重新授权一次 | `wechat-devtools-mcp` |
+| `WECHAT_LABEL_FONT` | 对比图标注用的字体文件。默认自动找系统里的中文字体，找不到时才需要设 | 自动 |
 | `WECHAT_DEVTOOLS_CLI_TOKEN` | 开发者工具「设置 → 安全」里的 CLI 访问令牌，配了才需要；`devices` / `set_device` 会带上 | — |
 | `WECHAT_DEVTOOLS_ROOT` | 仅 Linux：已解包的社区版安装目录，设了就不解包 AppImage | — |
 | `WECHAT_LINUX_ENABLE_SERVICE_PORT` | 仅 Linux：设为 `1` 时由 MCP 在拉起 IDE 时打开服务端口 | 不开 |
@@ -260,7 +264,11 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 - **`start` 报 `APPID_INVALID`**：开发者工具拒绝了项目的 AppID。游客号和空 AppID 不能开自动化，换成有开发者权限的真实 AppID 后重新 `open` 再 `start`；重试没有用。
 - **`start` 报 `APPID_CHECK_FAILED`**：开发者工具没能完成 AppID 校验，多半是它自己的联网请求失败（`message` 里是 `aborted` 之类的底层错误），AppID 本身没问题。`start` 已自动重试过；检查这台机器的网络、代理和登录态后再 `start`。
 - **`start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗**：开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成只有模拟器的精简窗口（`status` 的 `project_window_mode` 为 `lite`），自动化、日志、截图照常。嫌它挡视线就点窗口右上角的图钉取消置顶；要用编辑器就 `close` 后再 `open`，下次 `start` 仍会换回精简窗口。
-- **截图偏小、小字看不清（返回 `low_resolution: true`）**：模拟器在开发者工具窗口里被缩小了。把项目窗口拉高，模拟器会跟着放大，再截就清楚了；窗口尺寸会被记住。
+- **截图偏小、小字看不清（返回 `low_resolution: true`）**：模拟器在开发者工具窗口里被缩小了。把项目窗口拉高，模拟器会跟着放大，再截就清楚了；窗口尺寸会被记住。没人能动窗口时（如无人值守的 Agent），这张图照常用来看布局，小字让 AI 用 `element_info` 核对。
+- **`start` 报 `PROJECT_PATH_MISSING`「项目目录不存在」**：`WECHAT_PROJECT_PATH` 或 `project_path` 指向的目录不存在，`message` 里写明了是哪个路径、来自哪里。改成绝对路径；相对路径按 MCP 服务的启动目录解析。
+- **`preview` / `upload` 报「开发者工具说还没有登录」**：登录已失效。用 `wechat_ide(action='login')` 重新扫码后重试。
+- **`devices` / `set_device` 报 `CLIENT_AUTH_REQUIRED`**：首次使用时开发者工具会弹出「MCP 客户端授权」窗口，点一次「允许」后重试，之后不再询问。
+- **对比图上没有机型标注**：本机没找到可用的中文字体（返回 `labels_drawn: false`），图照常生成、标注不画。用 `WECHAT_LABEL_FONT` 指定一个字体文件即可。
 - **报 `AUTOMATOR_NOT_RUNNING`**：automator 端口连不上，先 `wechat_automator(action='start')`。返回里的 `cli_output_tail` 是 CLI 的原始输出。
 - **Windows 中文乱码或 `UnicodeDecodeError`**：在 `env` 里加 `"PYTHONIOENCODING": "utf-8"`。
 - **装了新版仍跑旧版**：按[升级](#升级)一节处理，以 `status` 的 `mcp_version` 为准。≤ 0.9.10 与 mcp SDK ≥ 2.0 不兼容（报 `ModuleNotFoundError: mcp.server.fastmcp`），须升到 ≥ 0.9.11。
@@ -276,7 +284,7 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 3. 写入 MCP 配置，见[第 3 步](#3-写入-mcp-配置)。server 名固定为 `wechat-devtools-mcp`。
 4. 安装 Skill，见[第 4 步](#4-安装-skill必须)。**调用任何工具前先读 [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md)**：工具怎么组合、失败怎么恢复都在里面。
 5. 请用户在开发者工具里开启服务端口（第 2 步，只能人工操作）。
-6. 调 `wechat_ide(action='status')`，按[自检表](#5-自检)逐项核对。
+6. 调 `wechat_ide(action='status')`，按[自检表](#5-自检)逐项核对；再调 `wechat_ide(action='is_login')`，未登录时生成二维码请用户扫码。
 
 | 项 | 值 |
 |----|----|
@@ -292,12 +300,12 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
+- **0.9.36**（2026-12-16）：`wechat_screenshot(action='compare')` 把多张截图拼成一张带标注的对比图（中文标注用系统字体画），多机型巡检 SOP 最后加上这一步；`is_login` 改读真实登录状态，不再只要命令跑通就报已登录；项目路径统一解析成绝对路径，`start` 遇到联网失败不论以哪种方式报出来都会重试。
 - **0.9.35**（2026-12-16）：开发者工具报错、实际没传上去时 `upload` 不再返回成功（`preview` / `build_npm` / `cache_clean` 同样处理）；输出路径在符号链接目录下（如 macOS 的 `/tmp`）也能用；截图返回实际截到的页面，拍到一半页面变了会报失败；低分辨率的完整说明每个会话只给一次。
 - **0.9.34**（2026-12-15）：`wechat_ide` 新增 `devices` / `set_device`，可查询和切换模拟器机型（需开发者工具 2.02.2612010+，首次使用要点一次授权）；Skill 新增多机型适配巡检 SOP 与 8 个代表机型预设。
 - **0.9.33**（2026-12-15）：适配开发者工具 2.02.2612010：`status` / `start` 报告项目窗口是精简还是完整；截图返回 `scale` 并在分辨率偏低时告警；修正折叠屏外屏（如 iPhone Duo 外）长图内容重复、内容晚到的页面只截到首屏。
 - **0.9.32**（2026-12-15）：功能无变化。补全包与目录的元数据（关键词、分类、写明微信小程序的简介），README 首屏加入在 Muse 的 Linux 上运行的演示动图。
 - **0.9.31**（2026-12-15）：带默认导航栏或原生 tabBar 的页面长图拼接正确；截图比例改按图宽计算。
-- **0.9.30**（2026-12-15）：页面高度被少报时（Linux 社区版上遇到），`full_page` 不再只交回一屏：先滚动复核，滚得动就拼出整页；确认不了高度时明说。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 

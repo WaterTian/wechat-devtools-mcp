@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.35)
+# WeChat DevTools MCP Server (v0.9.36)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -11,7 +11,7 @@
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: let your AI agent compile, preview, take long-page screenshots of, debug and automate WeChat Mini Programs" width="900" />
 </p>
 
-> **Let your AI agent actually see what a Mini Program does at runtime.** Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server, so the agent stops guessing from the code what a page looks like or where it breaks: it **compiles, takes full-page screenshots, reads the logs, taps through and re-tests** by itself.
+> **Let your AI agent actually see what a WeChat Mini Program does at runtime.** Wraps WeChat DevTools as an [MCP](https://modelcontextprotocol.io/) server, so the agent stops guessing from the code what a page looks like or where it breaks: it **compiles, takes full-page screenshots, reads the logs, taps through and re-tests** by itself.
 >
 > Windows / macOS / Linux (community build), listed in the official MCP Registry. Works with Claude Code, Codex, Cursor, Trae, Kiro, Antigravity, VS Code and other MCP-capable agents and editors, and with personal agents that have their own cloud computer, such as **Muse** and **Grok Bot**.
 
@@ -28,6 +28,7 @@
 ## What It Does
 
 - **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete
+- **Multi-device comparison**: switch the simulator device, capture each one, and get a single labelled side-by-side sheet that shows at a glance which screen breaks the layout (switching devices needs DevTools 2.02.2612010 or later)
 - **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered), so the agent gets errors it can act on
 - **Task-level workflows**: the companion Skill ships 10 SOPs (setup, UI debugging, exception triage, full-site inspection, multi-device layout checks, mock-based integration tests and more), so the agent follows a procedure instead of trying atomic tools one by one
 - **Automation**: tap, type, read and write page data, call page methods, mock `wx` APIs, run arbitrary JS inside the Mini Program
@@ -37,7 +38,7 @@ Once installed, just ask in plain language, for example:
 
 - "Take a full-page screenshot of the home page"
 - "Go through every page and list the errors and warnings on each"
-- "Take a full-page screenshot of the home page on a small phone, a foldable and a tablet, and check the layout"
+- "Take a full-page screenshot of the home page on a small phone, a foldable and a tablet, put them side by side in one sheet, and check the layout"
 - "Tap the submit button and show me how the page data changes"
 - "Mock the location permission as denied and see how the page copes"
 - "Compile the project and tell me about any errors"
@@ -111,7 +112,7 @@ Windows (escape `\` as `\\` in JSON):
 <details>
 <summary><b>Linux (community AppImage / unpacked tree)</b></summary>
 
-Tencent does not publish DevTools for Linux; what is supported here is the community Electron build, verified by a community contributor on 2.02.2609250. Personal agents such as **Muse** and **Grok Bot** run on a cloud Linux computer of their own, so DevTools and this project can be installed there by following this section (tested on Muse). The config looks like the macOS one, with these differences:
+Tencent does not publish DevTools for Linux; what is supported here is the community Electron build, verified on 2.02.2609250 and 2.02.2612010. Personal agents such as **Muse** and **Grok Bot** run on a cloud Linux computer of their own, so DevTools and this project can be installed there by following this section (tested on Muse). The config looks like the macOS one, with these differences:
 
 - **CLI path**: `WECHAT_DEVTOOLS_CLI` may point at the AppImage, at an unpacked tree, or at `bin/wechat-devtools-cli` inside one. When unset, the server looks for `wechat-devtools-cli` on `PATH`, then `/opt/wechat-devtools-appimage/wechat-devtools.AppImage`, `/opt/wechat-devtools/`, `/usr/bin`, `/usr/local/bin`, `~/.local/bin` and `~/Applications`.
 - **An AppImage is unpacked first**: the first call extracts it to `~/.cache/wechat-devtools-mcp/appimage/` and is noticeably slower. An upgraded AppImage is extracted again automatically; old trees can be deleted by hand. If you already have an unpacked tree, point `WECHAT_DEVTOOLS_ROOT` at it to skip extraction.
@@ -186,6 +187,8 @@ Call `wechat_ide(action='status')` once from your editor and make sure these mat
 | `cdp_port_occupant.kind` | `none` or `ide` | `foreign` means another browser holds the port; set `WECHAT_CDP_PORT=9333` |
 | `skill_version` | equals `mcp_version` | Re-run step 4 |
 
+Preview, upload and automation also need DevTools to be logged in: call `wechat_ide(action='is_login')` as well, and scan the QR code from `wechat_ide(action='login')` when it returns `logged_in: false`.
+
 ### Upgrading
 
 ```bash
@@ -205,7 +208,7 @@ uvx --refresh wechat-devtools-mcp --version
 | `wechat_build` | Build and publish<br>`compile` `preview` `upload` `build_npm` `cache_clean` |
 | `wechat_automator` | Automation and runtime queries<br>`start` `tap` `input` `element_info` `set_data` `call_method` `call_wx` `mock_wx` `evaluate` `page_stack` `page_data` `system_info` `storage` |
 | `wechat_inspector` | Runtime log capture<br>`console` `cdp` |
-| `wechat_screenshot` | Stitched long-page screenshots<br>`full_page` `page_path` `scroll_top` `wait_for_selector` |
+| `wechat_screenshot` | Stitched long-page screenshots; a labelled side-by-side sheet from several screenshots<br>`full_page` `page_path` `scroll_top` `wait_for_selector` `action='compare'` |
 | `wechat_navigate` | Navigate and capture CDP logs<br>`page_path` |
 | `wechat_file` | Project file reading<br>`project_info` `list_pages` `read_page` `read_file` |
 
@@ -225,6 +228,7 @@ uvx --refresh wechat-devtools-mcp --version
 | `WECHAT_AUTOMATOR_READY_TIMEOUT` | Seconds `start` waits for the automator's first answer; raise it for large projects on cold start | `45` |
 | `NODE_PATH` | Node.js executable | `node` |
 | `WECHAT_IDE_CLIENT_NAME` | Client name used when `devices` / `set_device` ask DevTools for authorization; changing it means authorizing once more | `wechat-devtools-mcp` |
+| `WECHAT_LABEL_FONT` | Font file for comparison-sheet labels. A system CJK font is found automatically; set this only if none is found | auto |
 | `WECHAT_DEVTOOLS_CLI_TOKEN` | The CLI access token from DevTools "Settings → Security", only needed if you configured one; `devices` / `set_device` pass it along | — |
 | `WECHAT_DEVTOOLS_ROOT` | Linux only: an already unpacked community install; when set, the AppImage is not extracted | — |
 | `WECHAT_LINUX_ENABLE_SERVICE_PORT` | Linux only: set to `1` to have the server turn the service port on when it launches the IDE | off |
@@ -260,7 +264,11 @@ The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not d
 - **`start` returns `APPID_INVALID`**: DevTools rejected the project's AppID. The tourist AppID and an empty AppID cannot start automation; switch to a real AppID you have developer access to, then `open` and `start` again. Retrying does not help.
 - **`start` returns `APPID_CHECK_FAILED`**: DevTools could not finish checking the AppID, usually because its own network request failed (the message carries the underlying error, such as `aborted`). The AppID itself is fine. `start` has already retried; check the machine's network and proxy and the login state, then `start` again.
 - **After `start`, the editor and debugger are gone and only a small always-on-top simulator window is left**: since DevTools 2.02.2612010, enabling automation switches the project window to a simulator-only lite window (`project_window_mode` is `lite` in `status`). Automation, logs and screenshots keep working. Click the pin in the window's top-right corner to stop it floating on top; if you need the editor, `close` then `open` again (the next `start` switches back to the lite window).
-- **Screenshots are small and fine text is hard to read (`low_resolution: true`)**: the simulator is scaled down inside the DevTools window. Make the project window taller and the simulator grows with it; screenshots taken afterwards are sharper, and the window size is remembered.
+- **Screenshots are small and fine text is hard to read (`low_resolution: true`)**: the simulator is scaled down inside the DevTools window. Make the project window taller and the simulator grows with it; screenshots taken afterwards are sharper, and the window size is remembered. When nobody can touch the window (an unattended agent, for example), the image still works for checking layout; have the agent verify small text with `element_info`.
+- **`start` returns `PROJECT_PATH_MISSING` (project directory does not exist)**: the directory that `WECHAT_PROJECT_PATH` or `project_path` points to is missing; the message names the path and where it came from. Use an absolute path; a relative one is resolved against the directory the server was started in.
+- **`preview` / `upload` say DevTools is not logged in**: the login has expired. Scan the QR code from `wechat_ide(action='login')` again and retry.
+- **`devices` / `set_device` return `CLIENT_AUTH_REQUIRED`**: on first use DevTools shows an "MCP client authorization" window. Click Allow once and retry; it does not ask again.
+- **The comparison sheet has no device labels**: no usable CJK font was found on this machine (`labels_drawn: false`), so the sheet is produced without labels. Point `WECHAT_LABEL_FONT` at a font file.
 - **`AUTOMATOR_NOT_RUNNING`**: the automator port is unreachable; run `wechat_automator(action='start')` first. `cli_output_tail` in the result is the raw CLI output.
 - **Garbled Chinese or `UnicodeDecodeError` on Windows**: add `"PYTHONIOENCODING": "utf-8"` to `env`.
 - **Old version still runs after installing**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. ≤ 0.9.10 is incompatible with mcp SDK ≥ 2.0 (`ModuleNotFoundError: mcp.server.fastmcp`) and must be upgraded to ≥ 0.9.11.
@@ -276,7 +284,7 @@ When installing or using this project on a user's behalf, work in this order:
 3. Write the MCP config, see [step 3](#3-add-the-mcp-config). The server name is always `wechat-devtools-mcp`.
 4. Install the Skill, see [step 4](#4-install-the-skill-required). **Read [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md) before calling any tool**: how to combine tools and how to recover from failures is all there.
 5. Ask the user to enable the service port in DevTools (step 2; only a human can do this).
-6. Call `wechat_ide(action='status')` and check every row of the [self-check table](#5-self-check).
+6. Call `wechat_ide(action='status')` and check every row of the [self-check table](#5-self-check); then call `wechat_ide(action='is_login')` and, if not logged in, generate the QR code and ask the user to scan it.
 
 | Item | Value |
 |------|-------|
@@ -292,12 +300,12 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.36** (2026-12-16): `wechat_screenshot(action='compare')` lays several screenshots side by side in one labelled sheet (CJK labels drawn with a system font), and the multi-device SOP ends with it; `is_login` now reads the real login state instead of reporting "logged in" whenever the command ran; project paths are resolved to absolute paths, and `start` retries network failures however DevTools reports them.
 - **0.9.35** (2026-12-16): `upload` no longer reports success when DevTools printed an error and uploaded nothing (same check for `preview` / `build_npm` / `cache_clean`); output paths under a symlinked directory such as `/tmp` on macOS now work; screenshots return the page they actually captured and fail if the page changed mid-capture; the low-resolution notice is given in full once per session.
 - **0.9.34** (2026-12-15): `wechat_ide` gains `devices` / `set_device` to list and switch the simulator device (DevTools 2.02.2612010+, one-time authorization on first use); the Skill adds a multi-device layout check SOP with a preset of 8 representative devices.
 - **0.9.33** (2026-12-15): DevTools 2.02.2612010 support: `status` / `start` report whether the project window is lite or full; screenshots return `scale` and warn when resolution is low; fixes duplicated content on foldable outer screens (such as iPhone Duo outer) and first-screen-only captures when content arrives late.
 - **0.9.32** (2026-12-15): no behaviour change. Package and registry metadata filled in (keywords, classifiers, a description that names Mini Programs), and the README now opens with a demo recorded in Muse on Linux.
 - **0.9.31** (2026-12-15): long screenshots of pages with the default navigation bar or a native tab bar stitch correctly; the screenshot scale is now taken from the image width.
-- **0.9.30** (2026-12-15): `full_page` no longer hands back a single screen when the page height is under-reported (seen on the Linux community build): it scrolls to check, stitches the whole page, and says so when the height cannot be confirmed.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
