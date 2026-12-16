@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.33)
+# MCP 工具箱完整文档 (v0.9.34)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -45,6 +45,8 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `close` | 关闭指定项目窗口 | — |
 | `quit` | 退出整个 IDE，等进程真正消失后返回 `exited`（macOS 用 pgrep、Windows 用 tasklist 轮询，上限 10s） | — |
 | `status` | 环境诊断：CLI / 项目路径 / Node.js / 服务端口 / CDP 端口占用者 / 项目窗口 / skill 副本版本 / 官方内建 MCP，只读 | — |
+| `devices` | 查询模拟器机型列表与当前机型（需开发者工具 2.02.2612010+；IDE 没在运行时会被拉起）。返回 `current`、`devices[{name, os, desc}]`、`presets`（8 个代表机型及其 `available`）。首次使用要用户在开发者工具里点一次「允许」，未授权时返回 `CLIENT_AUTH_REQUIRED` | — |
+| `set_device` | 切换模拟器机型。小程序会重启回启动页，机型会被 IDE 记住（用完切回）。返回 `changed`、`restarted`、`ready`、`ready_after_ms`；机型名不存在返回 `DEVICE_NOT_FOUND` 与 `available_devices` | `device` |
 
 **可选参数**
 

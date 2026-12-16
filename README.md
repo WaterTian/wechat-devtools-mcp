@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.33)
+# WeChat DevTools MCP Server (v0.9.34)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -29,7 +29,7 @@
 
 - **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete
 - **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered), so the agent gets errors it can act on
-- **Task-level workflows**: the companion Skill ships 9 SOPs (setup, UI debugging, exception triage, full-site inspection, mock-based integration tests and more), so the agent follows a procedure instead of trying atomic tools one by one
+- **Task-level workflows**: the companion Skill ships 10 SOPs (setup, UI debugging, exception triage, full-site inspection, multi-device layout checks, mock-based integration tests and more), so the agent follows a procedure instead of trying atomic tools one by one
 - **Automation**: tap, type, read and write page data, call page methods, mock `wx` APIs, run arbitrary JS inside the Mini Program
 - **Build and publish**: open a project, compile, generate a preview QR code, upload, build npm
 
@@ -37,6 +37,7 @@ Once installed, just ask in plain language, for example:
 
 - "Take a full-page screenshot of the home page"
 - "Go through every page and list the errors and warnings on each"
+- "Take a full-page screenshot of the home page on a small phone, a foldable and a tablet, and check the layout"
 - "Tap the submit button and show me how the page data changes"
 - "Mock the location permission as denied and see how the page copes"
 - "Compile the project and tell me about any errors"
@@ -170,7 +171,7 @@ npx -y skills add WaterTian/wechat-devtools-mcp/.agents/skills/wechat-devtools
 
 For clients without `npx skills` (e.g. Trae), copy this repo's `.agents/skills/wechat-devtools/` into your Mini Program project's `.agents/skills/`.
 
-The Skill provides 9 SOPs, a full action reference for all 7 tools, a progressive CDP strategy and a troubleshooting table; see [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md).
+The Skill provides 10 SOPs, a full action reference for all 7 tools, a progressive CDP strategy and a troubleshooting table; see [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md).
 
 ### 5. Self-check
 
@@ -200,7 +201,7 @@ uvx --refresh wechat-devtools-mcp --version
 
 | Tool | Purpose and actions / key params |
 |------|----------------------------------|
-| `wechat_ide` | IDE lifecycle and diagnostics<br>`open` `login` `is_login` `close` `quit` `status` |
+| `wechat_ide` | IDE lifecycle and diagnostics<br>`open` `login` `is_login` `close` `quit` `status` `devices` `set_device` |
 | `wechat_build` | Build and publish<br>`compile` `preview` `upload` `build_npm` `cache_clean` |
 | `wechat_automator` | Automation and runtime queries<br>`start` `tap` `input` `element_info` `set_data` `call_method` `call_wx` `mock_wx` `evaluate` `page_stack` `page_data` `system_info` `storage` |
 | `wechat_inspector` | Runtime log capture<br>`console` `cdp` |
@@ -289,11 +290,11 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.34** (2026-12-15): `wechat_ide` gains `devices` / `set_device` to list and switch the simulator device (DevTools 2.02.2612010+, one-time authorization on first use); the Skill adds a multi-device layout check SOP with a preset of 8 representative devices.
 - **0.9.33** (2026-12-15): DevTools 2.02.2612010 support: `status` / `start` report whether the project window is lite or full; screenshots return `scale` and warn when resolution is low; fixes duplicated content on foldable outer screens (such as iPhone Duo outer) and first-screen-only captures when content arrives late.
 - **0.9.32** (2026-12-15): no behaviour change. Package and registry metadata filled in (keywords, classifiers, a description that names Mini Programs), and the README now opens with a demo recorded in Muse on Linux.
 - **0.9.31** (2026-12-15): long screenshots of pages with the default navigation bar or a native tab bar stitch correctly; the screenshot scale is now taken from the image width.
 - **0.9.30** (2026-12-15): `full_page` no longer hands back a single screen when the page height is under-reported (seen on the Linux community build): it scrolls to check, stitches the whole page, and says so when the height cannot be confirmed.
-- **0.9.29** (2026-12-15): `start` reuses an automator that is already answering instead of restarting it; a failed AppID lookup is retried and reported as `APPID_CHECK_FAILED`, no longer as `APPID_INVALID`; `navigate` no longer says "0 errors" when no logs were collected.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 

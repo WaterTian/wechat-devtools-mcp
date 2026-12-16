@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.33)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.34)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -36,7 +36,8 @@ IDE 生命周期管理。
 
 | 参数 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
-| `action` | string | 必填 | `open` / `login` / `is_login` / `close` / `quit` / `status` |
+| `action` | string | 必填 | `open` / `login` / `is_login` / `close` / `quit` / `status` / `devices` / `set_device` |
+| `device` | string | null | `set_device` 必填：模拟器机型名称，须与 `devices` 返回的 `name` 完全一致（如 `iPhone 17`、`iPhone Duo 外`） |
 | `project_path` | string | `WECHAT_PROJECT_PATH` | 项目根目录绝对路径，`open` / `close` 使用 |
 | `appid` | string | null | 覆盖 project.config.json 的 AppID，`open`（`cdp_enabled=false`）时透传 CLI |
 | `port` | int | null | IDE HTTP 服务端口，多实例时使用 |
@@ -56,6 +57,8 @@ IDE 生命周期管理。
 | `is_login` | 查登录态 | `logged_in`、`stdout` |
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
 | `quit` | 退出 IDE 进程，并等进程真正消失（macOS pgrep / Windows tasklist 轮询，上限 10s） | `exited: true/false`（判断不了时为 `null`） |
+| `devices` | 查询模拟器机型列表与当前机型。走开发者工具自带的 `wechatide` 命令，需 2.02.2612010+；IDE 没在运行时会被拉起并打开项目窗口（约 5s）。客户端名（默认 `wechat-devtools-mcp`，可用环境变量 `WECHAT_IDE_CLIENT_NAME` 改）首次使用要用户在开发者工具里点一次「允许」，未授权时返回 `CLIENT_AUTH_REQUIRED` | `current`（当前机型名）、`total`、`devices[{name, os, desc}]`、`presets[{name, kind, available}]`（多机型巡检的 8 个代表机型，`available` 表示这版 IDE 的机型列表里有没有） |
+| `set_device` | 切换模拟器机型（约 3s）。**切换后小程序重启回启动页，之前的页面栈没有了**；机型选择会被 IDE 记住，用完要切回。automator 在跑时会等到模拟器上报新机型（上限 10s，实测约 2s） | `device`、`changed`（已是该机型时为 `false`，不重启）、`restarted`、`ready`（`true` 已就绪 / `false` 超时未上报 / `null` automator 没在运行无法判断）、`ready_after_ms`。机型名不存在返回 `DEVICE_NOT_FOUND` 并附 `available_devices` |
 | `status` | 环境诊断，只读。另探测当前生效 CDP 端口上是谁、项目窗口是否活着、项目内 skill 副本版本 | 见下例；另有 `cdp_port`（生效值）、`cdp_port_default`、`cdp_port_session`、`cdp_port_occupant{listening, kind: ide/foreign/empty/none, browser, sample, miniprogram_targets}`、`project_window_open`（CDP 端口上是 IDE 时按小程序 target 数判断，否则看 automator 端口是否在监听；都判断不了为 `null`，原因在 `project_window_open_note`）、`project_window_open_via`（`cdp` / `automator_port`）、`project_window_mode`（`lite` 精简窗口，只有模拟器 / `full` 完整窗口；CDP 端口上不是开发者工具时为 `null`。开发者工具 2.02.2612010 起开启自动化后都是 `lite`，此时 message 会说明）、`skill_version`（读不到为 `null`；与 `mcp_version` 不一致时 message 带提示） |
 
 ### `status` 返回示例
@@ -64,7 +67,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.33",
+    "mcp_version": "0.9.34",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -81,7 +84,7 @@ IDE 生命周期管理。
     "project_window_open": true,
     "project_window_open_via": "cdp",
     "project_window_mode": "lite",
-    "skill_version": "0.9.33",
+    "skill_version": "0.9.34",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -407,6 +410,9 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 | `APPID_INVALID` | 开发者工具拒绝了项目的 AppID（游客号 `touristappid`、空 AppID、不存在的 AppID）。`start` 以及因它而失败的截图 / navigate / automator 动作都会返回 | 换成有开发者权限的真实 AppID，重新 `open` 再 `start`；重试没用。返回带 `cli_error_code`、`appid` |
 | `APPID_CHECK_FAILED` | 开发者工具没能完成 AppID 校验：它联网取 AppID 信息或下载基础库失败（`message` 带底层错误，如 `aborted`），不代表 AppID 无效。`start` 自动重试 3 次后仍失败才返回 | 检查机器的网络与代理、登录态，稍后再 `start`。返回带 `cli_error_code`、`appid`、`cli_attempts`、`cli_output_tail` |
 | `AUTOMATOR_NOT_RUNNING` | automator 端口连不上：没 `start`、项目窗口已关，或 `start` 后端口始终没监听 | `wechat_automator(action='start')`；`start` 自身返回此码时看 `cli_output_tail`（CLI 原始输出末尾） |
+| `CLIENT_AUTH_REQUIRED` | `devices` / `set_device`：开发者工具在等用户授权这个客户端（返回里的 `client_name`），每个客户端名只需一次 | 请用户在开发者工具弹出的「MCP 客户端授权」窗口点「允许」，然后重试；不要连续重试 |
+| `IDE_VERSION_UNSUPPORTED` | 这版开发者工具没有所需能力：查询 / 切换机型要 2.02.2612010+，且需要自带的 `wechatide` 命令（Linux 社区版没有） | 升级开发者工具；或请用户在模拟器工具栏手动切机型 |
+| `DEVICE_NOT_FOUND` | `set_device` 的机型名不在 IDE 的机型列表里 | 用返回的 `available_devices` 里的准确名称 |
 | `UNKNOWN_ERROR` | 其余全部 | 看 `message` / `hint`，参考 `SKILL.md` 故障速查 |
 
 *返回 [SKILL.md](../SKILL.md)*

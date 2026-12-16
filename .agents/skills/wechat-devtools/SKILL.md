@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.33
+version: 0.9.34
 description: 微信开发者工具 MCP —— 小程序构建、预览、调试与自动化测试
 ---
 
-# Wechat DevTools MCP Skill (v0.9.33)
+# Wechat DevTools MCP Skill (v0.9.34)
 
 ## 前置条件
 
@@ -83,6 +83,8 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | `login` / `is_login` | 扫码登录 / 查登录态 | `qr_format`；`logged_in` |
 | `close` / `quit` | 关项目窗口 / 退出 IDE（等进程真正消失，上限 10s） | `quit` 返回 `exited` |
 | `status` | 环境诊断 | `service_port_enabled`、`ide_port`、`official_mcp`、`mcp_version`、`skill_version`（项目内副本，不一致给 hint）、`cdp_port` / `cdp_port_occupant`（端口上是 IDE 还是别的浏览器）、`project_window_open`、`project_window_mode`（`lite` 精简窗口 / `full` 完整窗口，没有 CDP 时为 `null`） |
+| `devices` | 模拟器机型列表（需开发者工具 2.02.2612010+；IDE 没开时会被拉起） | 返回 `current`（当前机型名）、`devices[{name, os, desc}]`、`presets`（8 个代表机型，`available` 标明这版 IDE 有没有） |
+| `set_device` | 切换模拟器机型。**小程序会重启回启动页**，机型会被 IDE 记住 | `device`（须与 `devices` 的 `name` 完全一致）；返回 `changed`、`restarted`、`ready`（automator 在跑时等到模拟器上报新机型；没跑为 `null`） |
 
 ### `wechat_build`
 
@@ -265,6 +267,26 @@ wechat_file(action='list_pages')
 
 管理后台走 Playwright MCP，小程序走本 MCP，两者端口不同可并行提取，比对在主进程串行做。automator 9420 独占，同一时刻只能有一个 agent 操作本 MCP。
 
+### SOP K：多机型适配巡检
+
+需开发者工具 2.02.2612010+。同一页面在不同屏幕上各截一张长图，看布局有没有问题。
+
+```
+wechat_ide(action='devices')                         # ① 记下 current（原机型）；取 presets 里 available 的机型
+# 逐个机型顺序执行（禁止并行）：
+wechat_ide(action='set_device', device=name)         # ② ready=true 再继续；小程序已重启回启动页
+wechat_screenshot(page_path=page,                    # ③ 必须带 page_path；数据异步加载的页面带 wait_for_selector
+                  wait_for_selector='<页面关键元素>')
+# 全部跑完或中途失败，都要：
+wechat_ide(action='set_device', device=原机型)       # ④ 切回去，机型会被 IDE 记住
+```
+
+- **代表机型**（`presets`）：小屏 iPhone 12/13 mini、主流 iPhone 17、大屏 iPhone 14/15 Pro Max、安卓 Pixel 9、鸿蒙 HUAWEI Mate 80、折叠屏 iPhone Duo 外 / 内、平板 iPad mini 6/7。用户没指定就跑这 8 个，每个约 15 秒；只想快速看一眼时跑小屏、主流、折叠屏外屏 3 个。
+- **看什么**：文字被截断或挤成多行、固定底栏遮住内容、内容横向溢出、大屏上留白过多或图片被拉伸。逐张对照同一页面的各机型长图判断，再用 `element_info` / `page_data` 核对可疑处。折叠屏外屏右侧的竖排状态栏是系统区域，不是页面问题。
+- **首次使用** `devices` / `set_device` 返回 `CLIENT_AUTH_REQUIRED`：请用户在开发者工具弹出的「MCP 客户端授权」窗口点「允许」，然后重试一次。不要连续重试。
+- 大屏机型截图常带 `low_resolution: true`（模拟器被缩得更小），请用户把项目窗口拉高。
+- 巡检期间不要有别的会话操作同一个开发者工具：别的会话一跳转，截图就会报「跳转失败」。
+
 ## CDP 日志策略
 
 | 场景 | 参数 |
@@ -310,6 +332,10 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | evaluate 返回 `null` 且 `mode: "statement"` | `expression` 走了语句模式没 `return` | 改用 `fn_source` 并显式 `return` |
 | 元素未找到 / `Element is obfuscated` | 不在当前页、selector 错、被遮挡 | `page_stack` 确认页面；`element_info` 验证；换父节点 |
 | `start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗 | 开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成精简窗口（`status` / `start` 的 `project_window_mode` 为 `lite`） | 正常现象，自动化、日志、截图照常，不要为此重启 IDE。挡视线：点窗口右上角的图钉取消置顶。截图偏小：把窗口拉高。要用编辑器：`close` 后 `open` 得到完整窗口，但下次 `start` 仍会换回精简窗口 |
+| `devices` / `set_device` 报 `CLIENT_AUTH_REQUIRED` | 开发者工具在等用户授权这个客户端（每个客户端名一次） | 请用户在开发者工具的「MCP 客户端授权」窗口点「允许」，再重试一次；**不要连续重试** |
+| `devices` / `set_device` 报 `IDE_VERSION_UNSUPPORTED` | 开发者工具低于 2.02.2612010，或是没有 `wechatide` 的版本（如 Linux 社区版） | 升级开发者工具；升不了就请用户在模拟器工具栏手动切机型 |
+| `set_device` 报 `DEVICE_NOT_FOUND` | 机型名与 IDE 的机型菜单不完全一致 | 从返回的 `available_devices` 里取准确名称（注意空格和「内 / 外」） |
+| 切机型后页面回到了首页 | 切机型会重启小程序 | 正常现象；后续 `screenshot` / `navigate` 带 `page_path` |
 | scroll-view 页长图只有一屏 | automator 无法捕获 scroll-view 内部滚动 | 返回 `is_scroll_view_page: true`，改用 evaluate 读数据 |
 | 长图看着连续但少一截 | 固定头尾吃光重叠 | 看 `content_gaps`，增大 `overlap` |
 | 截图看不到弹窗 / 拍到错误页面 | overlay 不在同一渲染层 / 截图前页面被重置 | 以 `page_data` 为准；传 `page_path` |
@@ -333,6 +359,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 - ❌ 没改代码就 compile
 - ❌ navigate 后不校验 `page_data.path`
 - ❌ 多个 agent 并行使用 `wechat_automator`（9420 独占）
+- ❌ 切了机型不切回去（`set_device` 会被 IDE 记住，下次打开还是那个机型）
 - ❌ 用 `miniprogram/` 子目录作 project_path；WXML 属性值里用中文引号（工具无法检测）
 - ✅ 自动化 / 截图前先 `start`；`tap` / `input` 前先 `element_info` 确认元素
 - ✅ `upload` 前确认版本号递增、`build_npm` 已执行

@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.33)
+# 微信开发者工具 MCP Server (v0.9.34)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -29,7 +29,7 @@
 
 - **长图截图**：自动滚动并拼接整页，识别固定头尾；拍不全时如实上报
 - **运行时日志**：Console 日志与 CDP 结构化日志（回放采集前的历史、按页面归类、去噪），AI 拿到的是能直接定位的报错
-- **任务级流程**：配套 Skill 提供 9 条 SOP（初始化、UI 调试、异常排查、全页面巡检、Mock 集成测试等），AI 按流程办事，不用把原子工具逐个试一遍
+- **任务级流程**：配套 Skill 提供 10 条 SOP（初始化、UI 调试、异常排查、全页面巡检、多机型适配巡检、Mock 集成测试等），AI 按流程办事，不用把原子工具逐个试一遍
 - **自动化**：点击、输入、读写页面数据、调用页面方法、mock `wx` API、在小程序里执行任意 JS
 - **构建与发布**：打开项目、编译、生成预览二维码、上传、构建 npm
 
@@ -37,6 +37,7 @@
 
 - 「给首页截一张完整长图」
 - 「巡检所有页面，列出每一页的报错和警告」
+- 「把首页在小屏、折叠屏、平板上各截一张长图，看看布局有没有问题」
 - 「点一下提交按钮，看页面数据怎么变」
 - 「把定位权限 mock 成拒绝，看页面怎么处理」
 - 「编译一下，有报错告诉我」
@@ -170,7 +171,7 @@ npx -y skills add WaterTian/wechat-devtools-mcp/.agents/skills/wechat-devtools
 
 不走 `npx skills` 的客户端（如 Trae）：把本仓库的 `.agents/skills/wechat-devtools/` 整个复制到小程序项目的 `.agents/skills/` 下。
 
-Skill 含 9 条 SOP、7 个工具的全 action 速查、CDP 渐进排查策略与故障手册，详见 [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md)。
+Skill 含 10 条 SOP、7 个工具的全 action 速查、CDP 渐进排查策略与故障手册，详见 [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md)。
 
 ### 5. 自检
 
@@ -200,7 +201,7 @@ uvx --refresh wechat-devtools-mcp --version
 
 | 工具 | 用途与 action / 关键参数 |
 |------|--------------------------|
-| `wechat_ide` | IDE 生命周期与环境诊断<br>`open` `login` `is_login` `close` `quit` `status` |
+| `wechat_ide` | IDE 生命周期与环境诊断<br>`open` `login` `is_login` `close` `quit` `status` `devices` `set_device` |
 | `wechat_build` | 构建与发布<br>`compile` `preview` `upload` `build_npm` `cache_clean` |
 | `wechat_automator` | 自动化交互与运行时查询<br>`start` `tap` `input` `element_info` `set_data` `call_method` `call_wx` `mock_wx` `evaluate` `page_stack` `page_data` `system_info` `storage` |
 | `wechat_inspector` | 运行时日志采集<br>`console` `cdp` |
@@ -289,11 +290,11 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
+- **0.9.34**（2026-12-15）：`wechat_ide` 新增 `devices` / `set_device`，可查询和切换模拟器机型（需开发者工具 2.02.2612010+，首次使用要点一次授权）；Skill 新增多机型适配巡检 SOP 与 8 个代表机型预设。
 - **0.9.33**（2026-12-15）：适配开发者工具 2.02.2612010：`status` / `start` 报告项目窗口是精简还是完整；截图返回 `scale` 并在分辨率偏低时告警；修正折叠屏外屏（如 iPhone Duo 外）长图内容重复、内容晚到的页面只截到首屏。
 - **0.9.32**（2026-12-15）：功能无变化。补全包与目录的元数据（关键词、分类、写明微信小程序的简介），README 首屏加入在 Muse 的 Linux 上运行的演示动图。
 - **0.9.31**（2026-12-15）：带默认导航栏或原生 tabBar 的页面长图拼接正确；截图比例改按图宽计算。
 - **0.9.30**（2026-12-15）：页面高度被少报时（Linux 社区版上遇到），`full_page` 不再只交回一屏：先滚动复核，滚得动就拼出整页；确认不了高度时明说。
-- **0.9.29**（2026-12-15）：automator 已在应答时 `start` 直接复用，不再重启；AppID 联网校验失败会自动重试并报 `APPID_CHECK_FAILED`，不再误报 `APPID_INVALID`；`navigate` 没采到日志时不再说「0 个错误」。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 
