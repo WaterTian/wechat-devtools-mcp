@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.38
+version: 0.9.39
 description: 微信开发者工具 MCP —— 小程序编译、预览、长图截图、日志排查、自动化测试与多机型适配巡检
 ---
 
-# Wechat DevTools MCP Skill (v0.9.38)
+# Wechat DevTools MCP Skill (v0.9.39)
 
 ## 前置条件
 
@@ -47,7 +47,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | CDP 端口没被别人占 | `cdp_port_occupant.kind` 为 `none` / `ide` | `foreign`（常见是 Chrome）→ `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT` |
 | 项目窗口活着 | `project_window_open: true`（依据见 `project_window_open_via`；`null` 是无法判断，原因在 `project_window_open_note`，Linux 上常见） | `false` → `start` 会顺手重开窗口；`null` → 以 `start` 的 `verified` 为准 |
 | 版本一致 | `skill_version` == `mcp_version`（status 自动读项目内 skill 副本，不一致 message 会提示） | `uv tool install wechat-devtools-mcp --force --refresh` 后重启编辑器，或同步 skill 副本 |
-| 已登录 | `is_login` → `logged_in: true` | `login(qr_format='terminal')` 扫码 |
+| 已登录 | `is_login` → `logged_in: true` | `login(qr_format='image')`：二维码一生成就返回，把 `qr_output` 的图发给用户扫，再用 `is_login` 确认。**已登录时别调 `login`**——开始新的登录会让现有登录立刻失效（工具会拦住，返回 `already_logged_in`） |
 | 官方内建 MCP | `official_mcp.available` | 见下方分流规则 |
 
 ### 环境分流规则（IDE 2.x 内建 MCP）
@@ -183,7 +183,7 @@ evaluate 用法：
 
 ```
 wechat_ide(action='status')                    # 环境诊断
-wechat_ide(action='is_login')                  # 未登录 → login(qr_format='terminal')
+wechat_ide(action='is_login')                  # 未登录 → login(qr_format='image')，发二维码给用户扫
 wechat_ide(action='open', cdp_enabled=True)    # 端口被别的浏览器占着会直接报错，换 cdp_port=9333（之后其它工具自动沿用）
   ↳ success=false + startup_errors → 先修复再继续
 wechat_automator(action='start')               # 自带最多 45s 就绪等待；verified=false → 再 start 一次，不要先 open
@@ -342,7 +342,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类，不论它以哪种错误码或退出码报出来），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
 | `Using AppID: undefined` / `appid missing` | project_path 指向子目录 / 未登录 | 改为含 `project.config.json` 的根目录；`is_login` |
 | `start` 报 `PROJECT_PATH_MISSING`「项目目录不存在」 | `WECHAT_PROJECT_PATH` 或 `project_path` 解析出来的目录不存在（`message` 写明是哪个路径、来自哪里） | 改成绝对路径；相对路径按 MCP 服务的启动目录解析、`~` 按当前用户主目录解析 |
-| `compile` / `preview` / `upload` 报「开发者工具说需要登录」 | 登录凭证失效。常见原因是同一个微信号又在另一台机器的开发者工具上登录，这台被挤下线；此时 `is_login` 可能还显示已登录 | `login(qr_format='terminal')` 重新扫码后重试，以这条报错为准。两台机器轮流用同一个微信号会互相挤，最好各用一个。Linux 社区版上有重新扫码仍报这个错的报告，那种环境里这三个动作用不了，截图、自动化、日志照常 |
+| `compile` / `preview` / `upload` 报「开发者工具说需要登录」 | 登录凭证失效。可能的原因：这台机器上开始过一次新的登录但没扫完（一出码旧登录就失效）；或同一个微信号又在另一台机器的开发者工具上登录，这台被挤下线。此时 `is_login` 可能还显示已登录 | `login(qr_format='image')` 重新扫码后重试，以这条报错为准；`login` 说已经登录、不出码时传 `force_relogin=true`。两台机器轮流用同一个微信号会互相挤，最好各用一个。Linux 社区版上有重新扫码仍报这个错的报告，那种环境里这三个动作用不了，截图、自动化、日志照常 |
 | 工具行为异常 / 参数对不上（IDE 2.x） | 注册名撞车：官方 bridge 也叫 `wechat-devtools` | 注册名改 `wechat-devtools-mcp`；`status` 的 `mcp_version` 可确认调到谁 |
 
 ### 跳转、日志与元素

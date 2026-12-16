@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.38)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.39)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -45,7 +45,9 @@ IDE 生命周期管理。
 | `cdp_enabled` | bool | `true` | `open` 时是否带 CDP 调试端口启动 |
 | `cdp_port` | int | `WECHAT_CDP_PORT` 或 `9222` | CDP 端口。`open` 前会检查端口上是谁：被别的浏览器占着直接报错（`cdp_port_occupant`），不杀 IDE。`open` 成功后记住该端口，同会话 `wechat_inspector` / `wechat_navigate` / `wechat_build(compile)` 不传即沿用 |
 | `qr_format` | string | `terminal` | `login` 二维码格式：`terminal` / `image` / `base64` |
-| `qr_output` | string | null | `login` 二维码输出文件 |
+| `qr_output` | string | null | `login` 二维码输出文件，相对路径按项目目录解析；`qr_format='image'` 时留空存到 `<project_path>/screenshots/login_qr_<时间戳>.png` |
+| `force_relogin` | bool | false | `login` 时已登录也重新出码（会让现有登录立刻失效）。只在 `is_login` 显示已登录、但 `preview` / `upload` / `start` 仍报需要登录时用 |
+| `wait_for_scan` | bool | false | `login` 等到扫码确认才返回（最长 120 秒）。默认二维码一生成就返回 |
 | `result_output` | string | null | `login` 结果输出文件（透传 CLI `--result-output`） |
 
 ### action 说明
@@ -53,7 +55,7 @@ IDE 生命周期管理。
 | action | 行为 | 返回 `data` |
 |--------|------|-------------|
 | `open` | `cdp_enabled=true`：kill 已运行的 IDE，带 `--remote-debugging-port` 重启。IDE 2.x 为两步式：等 CDP 端口与 IDE 服务端口都监听后再由 CLI 打开项目（1.x 直接透传 `--project`）。随后等小程序 target 出现，采集 3 秒 CDP 日志做启动健康检查，有 error 即返回 `success:false` + `startup_errors` + `cdp_summary`。`cdp_enabled=false`：只执行 `cli open`，不重启 IDE。Linux 社区版始终只执行 `cli open`（完整模式），忽略 `cdp_enabled` | `cdp_enabled`、`cdp_port`、`ide_runtime`（`nwjs` / `electron` / `win32` / `linux`，`win32` 表示 Windows 两个布局探测点都不存在、沿用旧推导；`linux` 时 `cdp_enabled` 恒为 `false`）、`cdp_ready`、`project_opened`（后两者仅 2.x）、`miniprogram_targets_ready`（`false` 时 message 带 ⚠：项目可能没在带 CDP 的实例里打开，先 `start` 试探、不行重试 `open`） |
-| `login` | 生成登录二维码并等待扫码。**调用会一直等到手机扫码确认才返回**（最长 120 秒），成功返回即已登录；超时返回 `CLI_TIMEOUT`。要把二维码交给别人扫时用 `qr_format='image'` 加 `qr_output`，二维码文件在调用开始后几秒内就会写出来 | `stdout` |
+| `login` | 生成登录二维码，**二维码一出来就返回，不等扫码**（约 1 秒）：`waiting_for_scan: true`，图片路径在 `qr_output`（`qr_format='image'`），字符画在 `stdout`（`terminal`）。把二维码交给用户扫，确认后用 `is_login` 看结果（扫码后可能要等十几秒）。**已登录时不出码**，返回 `already_logged_in: true`——开发者工具一开始新的登录，现有登录立刻失效，不管有没有人扫；确实要重登传 `force_relogin=true`。`wait_for_scan=true` 改回等到扫码确认才返回（最长 120 秒，超时 `CLI_TIMEOUT`） | `waiting_for_scan` / `qr_output` / `stdout` / `already_logged_in` |
 | `is_login` | 查登录态。读的是开发者工具返回的 `{"login": true/false}`（没登录时这条命令同样正常结束，不能按是否成功判断） | `logged_in`、`stdout`；输出里读不到状态时按命令是否成功推断，并带 `login_state_unverified: true` |
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
 | `quit` | 退出 IDE 进程，并等进程真正消失（macOS pgrep / Windows tasklist 轮询，上限 10s） | `exited: true/false`（判断不了时为 `null`） |
@@ -67,7 +69,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.38",
+    "mcp_version": "0.9.39",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -84,7 +86,7 @@ IDE 生命周期管理。
     "project_window_open": true,
     "project_window_open_via": "cdp",
     "project_window_mode": "lite",
-    "skill_version": "0.9.38",
+    "skill_version": "0.9.39",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -284,7 +286,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 | 参数 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
 | `action` | string | `capture` | `capture` 截图 / `compare` 拼对比图 |
-| `output_path` | string | null | 留空存到 `<project_path>/screenshots/screenshot_<时间戳>.png`（`compare` 为 `compare_<时间戳>.png`），父目录自动创建 |
+| `output_path` | string | null | 留空存到 `<project_path>/screenshots/screenshot_<时间戳>.png`（`compare` 为 `compare_<时间戳>.png`）；相对路径按项目目录解析；父目录自动创建 |
 | `auto_port` | int | `9420` | 自动化端口 |
 | `overlap` | int | `50` | 分段重叠像素 |
 | `full_page` | bool | `true` | `false` 只截当前视口 |

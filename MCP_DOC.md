@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.38)
+# MCP 工具箱完整文档 (v0.9.39)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -40,7 +40,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | action | 功能 | 条件必填参数 |
 |--------|------|------------|
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 占用者，再 kill 已运行的 IDE 带 CDP 重启，等小程序 target 就绪后做启动健康检查。Linux 社区版只走 CLI 打开完整模式，忽略 `cdp_enabled` | — |
-| `login` | 登录：生成二维码并等到扫码确认才返回（最长 120 秒） | — |
+| `login` | 登录：生成二维码后立即返回（`waiting_for_scan: true`），不等扫码；扫码确认后用 `is_login` 看结果。已登录时不出码（`already_logged_in: true`），因为开始新的登录会让现有登录立刻失效 | — |
 | `is_login` | 检查是否已登录（读开发者工具返回的真实登录状态） | — |
 | `close` | 关闭指定项目窗口 | — |
 | `quit` | 退出整个 IDE，等进程真正消失后返回 `exited`（macOS 用 pgrep、Windows 用 tasklist 轮询，上限 10s） | — |
@@ -59,7 +59,9 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `cdp_enabled` | bool | `true` | 是否开启 CDP 调试端口，`open` 时使用；Linux 社区版忽略（返回 `cdp_enabled: false`） |
 | `cdp_port` | int | `WECHAT_CDP_PORT` 或 `9222` | CDP 调试端口。`open` 前检查端口占用者，被别的浏览器占着直接报错（`error_code: CDP_PORT_OCCUPIED`）；成功后同会话 `wechat_inspector` / `wechat_navigate` / `wechat_build(compile)` 不传即沿用 |
 | `qr_format` | string | `terminal` | 二维码格式，`login` 时使用 |
-| `qr_output` | string | null | 二维码输出路径，`login` 时使用 |
+| `qr_output` | string | null | 二维码输出路径，`login` 时使用。相对路径按项目目录解析；`qr_format='image'` 时留空存到 `<project_path>/screenshots/login_qr_<时间戳>.png` |
+| `force_relogin` | bool | false | `login` 时已登录也重新出码（会让现有登录立刻失效） |
+| `wait_for_scan` | bool | false | `login` 等到扫码确认才返回（最长 120 秒）；默认二维码一生成就返回 |
 | `result_output` | string | null | 登录结果输出文件路径，`login` 时使用（透传 CLI `--result-output`） |
 
 **`action='status'` 返回字段**
@@ -238,7 +240,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | 参数 | 类型 | 默认值 | 说明 |
 |------|------|--------|------|
 | `action` | string | `capture` | `capture` 截图；`compare` 把几张已有的截图拼成对比图（见下） |
-| `output_path` | string | null | 截图保存路径。留空存到 `<project_path>/screenshots/screenshot_<时间戳>.png`，父目录自动创建 |
+| `output_path` | string | null | 截图保存路径。留空存到 `<project_path>/screenshots/screenshot_<时间戳>.png`；相对路径按项目目录解析；父目录自动创建 |
 | `auto_port` | int | `9420` | 自动化端口 |
 | `overlap` | int | `50` | 分段重叠像素数，防止内容截断；出现 `content_gaps` 时调大（如 150） |
 | `full_page` | bool | `true` | 长图拼接；`false` 只截当前视口 |
