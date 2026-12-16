@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.36)
+# 微信开发者工具 MCP Server (v0.9.37)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -259,6 +259,7 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 ## 常见问题
 
 - **一直报 `CLI_TIMEOUT`**：服务端口没开，见第 2 步。`status` 的 `service_port_enabled` 可自查。
+- **只有某一条命令报 `CLI_TIMEOUT`**：开发者工具自己卡在了那一步，`message` 里写明停在哪，`cli_output_tail` 是超时前的输出。重试一次，仍超时就 `open` 重启。Linux 社区版的 `preview` 有卡在「Preview」不返回的报告，这是社区版命令行的问题。
 - **CDP 采集失败，或采到的全是别的网页**：`status` 的 `cdp_port_occupant.kind` 为 `foreign`，说明端口被别的浏览器占着。用 `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT`，之后其它工具不传端口也会自动沿用。
 - **automator 9420 连不上，或 `start` 返回 `verified=false`**：动作失联时会自动 `start` 一次并重试；`start` 自带最多 45 秒的就绪等待（`ready_timeout` 可调）。仍失败就看 `status` 的 `project_window_open`：窗口被关了就再 `start`，不要先 `open` 重启 IDE。该字段为 `null` 表示无法判断（Linux 上没有 CDP 时常见），原因在 `project_window_open_note`。
 - **`start` 报 `APPID_INVALID`**：开发者工具拒绝了项目的 AppID。游客号和空 AppID 不能开自动化，换成有开发者权限的真实 AppID 后重新 `open` 再 `start`；重试没有用。
@@ -300,12 +301,12 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
+- **0.9.37**（2026-12-16）：命令行超时现在返回 `CLI_TIMEOUT`（此前都报成 `UNKNOWN_ERROR`），写明开发者工具停在哪一步并保留超时前的输出；`is_login` 超时不再报成未登录；`login` 成功时如实说「登录成功」。
 - **0.9.36**（2026-12-16）：`wechat_screenshot(action='compare')` 把多张截图拼成一张带标注的对比图（中文标注用系统字体画），多机型巡检 SOP 最后加上这一步；`is_login` 改读真实登录状态，不再只要命令跑通就报已登录；项目路径统一解析成绝对路径，`start` 遇到联网失败不论以哪种方式报出来都会重试。
 - **0.9.35**（2026-12-16）：开发者工具报错、实际没传上去时 `upload` 不再返回成功（`preview` / `build_npm` / `cache_clean` 同样处理）；输出路径在符号链接目录下（如 macOS 的 `/tmp`）也能用；截图返回实际截到的页面，拍到一半页面变了会报失败；低分辨率的完整说明每个会话只给一次。
 - **0.9.34**（2026-12-15）：`wechat_ide` 新增 `devices` / `set_device`，可查询和切换模拟器机型（需开发者工具 2.02.2612010+，首次使用要点一次授权）；Skill 新增多机型适配巡检 SOP 与 8 个代表机型预设。
 - **0.9.33**（2026-12-15）：适配开发者工具 2.02.2612010：`status` / `start` 报告项目窗口是精简还是完整；截图返回 `scale` 并在分辨率偏低时告警；修正折叠屏外屏（如 iPhone Duo 外）长图内容重复、内容晚到的页面只截到首屏。
 - **0.9.32**（2026-12-15）：功能无变化。补全包与目录的元数据（关键词、分类、写明微信小程序的简介），README 首屏加入在 Muse 的 Linux 上运行的演示动图。
-- **0.9.31**（2026-12-15）：带默认导航栏或原生 tabBar 的页面长图拼接正确；截图比例改按图宽计算。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 

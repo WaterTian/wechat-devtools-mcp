@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.36)
+# WeChat DevTools MCP Server (v0.9.37)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -259,6 +259,7 @@ The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not d
 ## FAQ
 
 - **Constant `CLI_TIMEOUT`**: the service port is off, see step 2. `service_port_enabled` in `status` tells you.
+- **`CLI_TIMEOUT` from one command only**: DevTools itself is stuck at that step; the message says where it stopped and `cli_output_tail` holds the output before the timeout. Retry once, then restart with `open`. On the Linux community build there is a report of `preview` hanging at the "Preview" step, which is an issue in that build's command line.
 - **CDP capture fails, or only other web pages show up**: `status` reports `cdp_port_occupant.kind: foreign`, meaning another browser holds the port. Use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools then reuse the port without being told.
 - **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE. `null` means it cannot be determined (common on Linux, where there is no CDP); `project_window_open_note` says why.
 - **`start` returns `APPID_INVALID`**: DevTools rejected the project's AppID. The tourist AppID and an empty AppID cannot start automation; switch to a real AppID you have developer access to, then `open` and `start` again. Retrying does not help.
@@ -300,12 +301,12 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.37** (2026-12-16): a command-line timeout now returns `CLI_TIMEOUT` (it used to come back as `UNKNOWN_ERROR`), says which step DevTools stopped at and keeps the output printed before the timeout; an `is_login` timeout is no longer reported as "not logged in"; a successful `login` says "logged in".
 - **0.9.36** (2026-12-16): `wechat_screenshot(action='compare')` lays several screenshots side by side in one labelled sheet (CJK labels drawn with a system font), and the multi-device SOP ends with it; `is_login` now reads the real login state instead of reporting "logged in" whenever the command ran; project paths are resolved to absolute paths, and `start` retries network failures however DevTools reports them.
 - **0.9.35** (2026-12-16): `upload` no longer reports success when DevTools printed an error and uploaded nothing (same check for `preview` / `build_npm` / `cache_clean`); output paths under a symlinked directory such as `/tmp` on macOS now work; screenshots return the page they actually captured and fail if the page changed mid-capture; the low-resolution notice is given in full once per session.
 - **0.9.34** (2026-12-15): `wechat_ide` gains `devices` / `set_device` to list and switch the simulator device (DevTools 2.02.2612010+, one-time authorization on first use); the Skill adds a multi-device layout check SOP with a preset of 8 representative devices.
 - **0.9.33** (2026-12-15): DevTools 2.02.2612010 support: `status` / `start` report whether the project window is lite or full; screenshots return `scale` and warn when resolution is low; fixes duplicated content on foldable outer screens (such as iPhone Duo outer) and first-screen-only captures when content arrives late.
 - **0.9.32** (2026-12-15): no behaviour change. Package and registry metadata filled in (keywords, classifiers, a description that names Mini Programs), and the README now opens with a demo recorded in Muse on Linux.
-- **0.9.31** (2026-12-15): long screenshots of pages with the default navigation bar or a native tab bar stitch correctly; the screenshot scale is now taken from the image width.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 

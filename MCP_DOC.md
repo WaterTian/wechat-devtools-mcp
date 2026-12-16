@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.36)
+# MCP 工具箱完整文档 (v0.9.37)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -40,7 +40,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | action | 功能 | 条件必填参数 |
 |--------|------|------------|
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 占用者，再 kill 已运行的 IDE 带 CDP 重启，等小程序 target 就绪后做启动健康检查。Linux 社区版只走 CLI 打开完整模式，忽略 `cdp_enabled` | — |
-| `login` | 登录，生成二维码供扫码 | — |
+| `login` | 登录：生成二维码并等到扫码确认才返回（最长 120 秒） | — |
 | `is_login` | 检查是否已登录（读开发者工具返回的真实登录状态） | — |
 | `close` | 关闭指定项目窗口 | — |
 | `quit` | 退出整个 IDE，等进程真正消失后返回 `exited`（macOS 用 pgrep、Windows 用 tasklist 轮询，上限 10s） | — |

@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.36
+version: 0.9.37
 description: 微信开发者工具 MCP —— 小程序编译、预览、长图截图、日志排查、自动化测试与多机型适配巡检
 ---
 
-# Wechat DevTools MCP Skill (v0.9.36)
+# Wechat DevTools MCP Skill (v0.9.37)
 
 ## 前置条件
 
@@ -332,7 +332,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 
 | 症状 | 原因 | 解决 |
 |------|------|------|
-| `CLI_TIMEOUT` | 服务端口未开 / IDE 未运行 | `status` 看 `service_port_enabled`；开端口；`open` |
+| `CLI_TIMEOUT` | 服务端口未开 / IDE 未运行；或开发者工具自己卡在某一步（`message` 写明停在哪，`cli_output_tail` 是超时前的输出） | `status` 看 `service_port_enabled`；开端口；`open`。端口开着而只有某一条命令超时：重试一次，仍超时 `open` 重启。Linux 社区版的 `preview` 有卡在「Preview」不返回的报告，与参数无关，不要反复重试 |
 | `open` 返回 `startup_errors` | 小程序启动阶段有致命错误 | 先修代码再 `open` |
 | `start` 返回 `verified=false`（端口在听、小程序未应答） | IDE 仍在编译/加载项目；或项目窗口刚被其它会话的 `cli close` 关掉又重开（SessionEnd 钩子、常驻 bot 等） | 直接再 `start`（可加大 `ready_timeout`）；连续 3 次失败才 `open(cdp_enabled=True)`。`open` 会杀 IDE、冷启动更慢，别把它当第一反应 |
 | `CLI auto 连续 3 次返回成功但端口未监听`（`AUTOMATOR_NOT_RUNNING`） | 项目窗口没加载完或已关闭（`cli auto` 会假成功；纯 CLI open 后约需 15s） | 先看返回里的 `cli_output_tail` 有没有报错；没有就稍等再 `start`；仍失败 `open(cdp_enabled=True)` 重启后再 `start` |

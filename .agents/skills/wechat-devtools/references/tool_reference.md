@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.36)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.37)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -53,7 +53,7 @@ IDE 生命周期管理。
 | action | 行为 | 返回 `data` |
 |--------|------|-------------|
 | `open` | `cdp_enabled=true`：kill 已运行的 IDE，带 `--remote-debugging-port` 重启。IDE 2.x 为两步式：等 CDP 端口与 IDE 服务端口都监听后再由 CLI 打开项目（1.x 直接透传 `--project`）。随后等小程序 target 出现，采集 3 秒 CDP 日志做启动健康检查，有 error 即返回 `success:false` + `startup_errors` + `cdp_summary`。`cdp_enabled=false`：只执行 `cli open`，不重启 IDE。Linux 社区版始终只执行 `cli open`（完整模式），忽略 `cdp_enabled` | `cdp_enabled`、`cdp_port`、`ide_runtime`（`nwjs` / `electron` / `win32` / `linux`，`win32` 表示 Windows 两个布局探测点都不存在、沿用旧推导；`linux` 时 `cdp_enabled` 恒为 `false`）、`cdp_ready`、`project_opened`（后两者仅 2.x）、`miniprogram_targets_ready`（`false` 时 message 带 ⚠：项目可能没在带 CDP 的实例里打开，先 `start` 试探、不行重试 `open`） |
-| `login` | 生成登录二维码，需手机扫码 | `stdout` |
+| `login` | 生成登录二维码并等待扫码。**调用会一直等到手机扫码确认才返回**（最长 120 秒），成功返回即已登录；超时返回 `CLI_TIMEOUT`。要把二维码交给别人扫时用 `qr_format='image'` 加 `qr_output`，二维码文件在调用开始后几秒内就会写出来 | `stdout` |
 | `is_login` | 查登录态。读的是开发者工具返回的 `{"login": true/false}`（没登录时这条命令同样正常结束，不能按是否成功判断） | `logged_in`、`stdout`；输出里读不到状态时按命令是否成功推断，并带 `login_state_unverified: true` |
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
 | `quit` | 退出 IDE 进程，并等进程真正消失（macOS pgrep / Windows tasklist 轮询，上限 10s） | `exited: true/false`（判断不了时为 `null`） |
@@ -67,7 +67,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.36",
+    "mcp_version": "0.9.37",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -84,7 +84,7 @@ IDE 生命周期管理。
     "project_window_open": true,
     "project_window_open_via": "cdp",
     "project_window_mode": "lite",
-    "skill_version": "0.9.36",
+    "skill_version": "0.9.37",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -443,7 +443,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 | `CLI_NOT_FOUND` | 找不到开发者工具 CLI 或 IDE 主程序 | 检查 `WECHAT_DEVTOOLS_CLI` |
 | `PROJECT_PATH_MISSING` | 项目路径未配置；或 `start` 时解析出来的项目目录不存在（`message` 写明路径与来源） | 配置 `WECHAT_PROJECT_PATH` 或传 `project_path`，写绝对路径。相对路径按 MCP 服务的启动目录解析，`~` 与 `$VAR` 会展开 |
 | `NODE_NOT_FOUND` | Node.js 不可用 | 安装 Node.js 并加入 PATH |
-| `CLI_TIMEOUT` | CLI 超时（默认 30 秒） | 开启服务端口；`wechat_ide(action='open')` |
+| `CLI_TIMEOUT` | 开发者工具的命令行在限时内没有返回（一般命令 30 秒，`WECHAT_CLI_TIMEOUT` 可调；编译、预览、上传 120 秒；打开项目 90 秒）。`message` 写明停在哪一步，另带 `timeout_s` 与 `cli_output_tail`（超时前的原始输出） | 先看 `status` 的 `service_port_enabled`：服务端口没开时所有命令都会超时。端口开着而只有这一条超时，是开发者工具卡在了那一步：重试一次，仍超时 `wechat_ide(action='open')` 重启 |
 | `CDP_PORT_OCCUPIED` | `open` / `inspector cdp` 的 CDP 端口上是别的浏览器（常见：常驻 Chrome 的 9222） | 换 `cdp_port`（如 9333）重试，或设 `WECHAT_CDP_PORT`；`compile` / `navigate` 遇到同样情况不报错、只跳过 CDP 采集并在 `message` 打 ⚠ |
 | `APPID_INVALID` | 开发者工具拒绝了项目的 AppID（游客号 `touristappid`、空 AppID、不存在的 AppID）。`start` 以及因它而失败的截图 / navigate / automator 动作都会返回 | 换成有开发者权限的真实 AppID，重新 `open` 再 `start`；重试没用。返回带 `cli_error_code`、`appid` |
 | `APPID_CHECK_FAILED` | 开发者工具没能完成 AppID 校验：它联网取 AppID 信息或下载基础库失败（`message` 带底层错误，如 `aborted`），不代表 AppID 无效。`start` 自动重试 3 次后仍失败才返回 | 检查机器的网络与代理、登录态，稍后再 `start`。返回带 `cli_error_code`、`appid`、`cli_attempts`、`cli_output_tail` |
