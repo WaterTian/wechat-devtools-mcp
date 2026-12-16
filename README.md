@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.34)
+# WeChat DevTools MCP Server (v0.9.35)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -292,6 +292,7 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.35** (2026-12-16): `upload` no longer reports success when DevTools printed an error and uploaded nothing (same check for `preview` / `build_npm` / `cache_clean`); output paths under a symlinked directory such as `/tmp` on macOS now work; screenshots return the page they actually captured and fail if the page changed mid-capture; the low-resolution notice is given in full once per session.
 - **0.9.34** (2026-12-15): `wechat_ide` gains `devices` / `set_device` to list and switch the simulator device (DevTools 2.02.2612010+, one-time authorization on first use); the Skill adds a multi-device layout check SOP with a preset of 8 representative devices.
 - **0.9.33** (2026-12-15): DevTools 2.02.2612010 support: `status` / `start` report whether the project window is lite or full; screenshots return `scale` and warn when resolution is low; fixes duplicated content on foldable outer screens (such as iPhone Duo outer) and first-screen-only captures when content arrives late.
 - **0.9.32** (2026-12-15): no behaviour change. Package and registry metadata filled in (keywords, classifiers, a description that names Mini Programs), and the README now opens with a demo recorded in Muse on Linux.

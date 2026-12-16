@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.34)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.35)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -58,8 +58,8 @@ IDE 生命周期管理。
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
 | `quit` | 退出 IDE 进程，并等进程真正消失（macOS pgrep / Windows tasklist 轮询，上限 10s） | `exited: true/false`（判断不了时为 `null`） |
 | `devices` | 查询模拟器机型列表与当前机型。走开发者工具自带的 `wechatide` 命令，需 2.02.2612010+；IDE 没在运行时会被拉起并打开项目窗口（约 5s）。客户端名（默认 `wechat-devtools-mcp`，可用环境变量 `WECHAT_IDE_CLIENT_NAME` 改）首次使用要用户在开发者工具里点一次「允许」，未授权时返回 `CLIENT_AUTH_REQUIRED`。在开发者工具「设置 → 安全」里配了 CLI 访问令牌的，把它设到环境变量 `WECHAT_DEVTOOLS_CLI_TOKEN` | `current`（当前机型名）、`total`、`devices[{name, os, desc}]`、`presets[{name, kind, available}]`（多机型巡检的 8 个代表机型，`available` 表示这版 IDE 的机型列表里有没有） |
-| `set_device` | 切换模拟器机型（约 3s）。**切换后小程序重启回启动页，之前的页面栈没有了**；机型选择会被 IDE 记住，用完要切回。automator 在跑时会等到模拟器上报新机型（上限 10s，实测约 2s） | `device`、`changed`（已是该机型时为 `false`，不重启）、`restarted`、`ready`（`true` 已就绪 / `false` 超时未上报 / `null` automator 没在运行无法判断）、`ready_after_ms`。机型名不存在返回 `DEVICE_NOT_FOUND` 并附 `available_devices` |
-| `status` | 环境诊断，只读。另探测当前生效 CDP 端口上是谁、项目窗口是否活着、项目内 skill 副本版本 | 见下例；另有 `cdp_port`（生效值）、`cdp_port_default`、`cdp_port_session`、`cdp_port_occupant{listening, kind: ide/foreign/empty/none, browser, sample, miniprogram_targets}`、`project_window_open`（CDP 端口上是 IDE 时按小程序 target 数判断，否则看 automator 端口是否在监听；都判断不了为 `null`，原因在 `project_window_open_note`）、`project_window_open_via`（`cdp` / `automator_port`）、`project_window_mode`（`lite` 精简窗口，只有模拟器 / `full` 完整窗口；CDP 端口上不是开发者工具时为 `null`。开发者工具 2.02.2612010 起开启自动化后都是 `lite`，此时 message 会说明）、`skill_version`（读不到为 `null`；与 `mcp_version` 不一致时 message 带提示） |
+| `set_device` | 切换模拟器机型（约 3s）。**切换后小程序重启回启动页，之前的页面栈没有了**；机型选择会被 IDE 记住，用完要切回。automator 在跑时会等到模拟器上报新机型（上限 10s，实测约 2s） | `device`、`changed`（已是该机型时为 `false`，不重启）、`restarted`、`ready`（`true` 已就绪 / `false` 超时未上报 / `null` automator 没在运行无法判断）、`ready_after_ms`（等到就绪用了多久，机型之间有快慢属正常，不代表问题）。机型名不存在返回 `DEVICE_NOT_FOUND` 并附 `available_devices` |
+| `status` | 环境诊断，只读。另探测当前生效 CDP 端口上是谁、项目窗口是否活着、项目内 skill 副本版本 | 见下例；另有 `cdp_port`（生效值）、`cdp_port_default`、`cdp_port_session`、`cdp_port_occupant{listening, kind: ide/foreign/empty/none, browser, sample, miniprogram_targets}`、`project_window_open`（CDP 端口上是 IDE 时按小程序 target 数判断，否则看 automator 端口是否在监听；都判断不了为 `null`，原因在 `project_window_open_note`）、`project_window_open_via`（`cdp` / `automator_port`）、`project_window_mode`（`lite` 精简窗口，只有模拟器 / `full` 完整窗口；CDP 端口上不是开发者工具时为 `null`，项目窗口开着时另附 `project_window_mode_note` 说明原因。开发者工具 2.02.2612010 起开启自动化后都是 `lite`，此时 message 会说明）、`skill_version`（读不到为 `null`；与 `mcp_version` 不一致时 message 带提示） |
 
 ### `status` 返回示例
 
@@ -67,7 +67,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.34",
+    "mcp_version": "0.9.35",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -84,7 +84,7 @@ IDE 生命周期管理。
     "project_window_open": true,
     "project_window_open_via": "cdp",
     "project_window_mode": "lite",
-    "skill_version": "0.9.34",
+    "skill_version": "0.9.35",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -112,9 +112,9 @@ IDE 生命周期管理。
 | `version` | string | null | `upload` 必填，如 `1.0.0` |
 | `desc` | string | null | `upload` 版本描述 |
 | `qr_format` | string | `base64` | `preview` 二维码格式：`terminal` / `base64` |
-| `qr_output` | string | null | `preview` 二维码文件。相对路径相对 `project_path` 解析，父目录自动创建 |
-| `info_output` | string | null | `preview` 编译信息 JSON 文件，解析规则同上 |
-| `compile_condition` | string | null | `preview` 自定义编译条件（JSON 字符串）。对 tabBar 页可能被路由守卫覆盖 |
+| `qr_output` | string | null | `preview` 二维码文件。相对路径相对 `project_path` 解析，父目录自动创建；路径里的符号链接会先解析成真实路径（开发者工具不接受父目录是符号链接的输出路径，如 macOS 的 `/tmp`） |
+| `info_output` | string | null | `preview` / `upload` / `compile` 的信息 JSON 文件，解析规则同上 |
+| `compile_condition` | string | null | `preview` 自定义编译条件，JSON 字符串，键为 `pathName`（页面路径，分包页可用）与 `query`，如 `{"pathName":"packageX/detail/index","query":"id=123"}`。对 tabBar 页可能被路由守卫覆盖 |
 | `compile_type` | string | null | `miniprogram` / `plugin` |
 | `clean_type` | string | `compile` | `cache_clean` 类型：`storage` / `file` / `compile` / `auth` / `network` / `session` / `all` |
 | `cdp_port` | int | 沿用 `open` 的端口 | `compile` 采集 WXML 运行时错误用。不传则沿用本会话 `open` 的端口（再退到 `WECHAT_CDP_PORT` / 9222） |
@@ -127,7 +127,7 @@ IDE 生命周期管理。
 |--------|------|-------------|
 | `compile` | 触发编译，按行分类 stderr 为 errors / warnings / status（进度指示与 Node 弃用提示已跳过）；再采集 3 秒 CDP 提取 `wxml_errors`；成功后若默认端口 9420 在监听，则清掉 daemon 旧连接并做 WS 级健康检查。CLI 返回 0 但 stderr 命中端口占用等致命模式时降级为失败并返回 `fatal_errors` | `compiled`、`errors`、`warnings`、`status`、`compile_info`、`project`、`wxml_errors`、`npm_warning`（miniprogram_npm 缺失或早于 node_modules）、`cdp_skipped`（CDP 端口被别的浏览器占着时跳过采集）、`automator_reconnected`、`automator_verified`、`reconnect_attempts`、`reconnect_error`、`port_changed`、`old_port`、`new_port` |
 | `preview` | 生成预览二维码，需已登录 | `stdout`、`qr_output`、`qr_output_mtime`、`qr_stale_warning`（二维码文件 mtime 未变，bundle 可能没刷新）、`info_output` |
-| `upload` | 上传到微信后台，生产操作 | `version`、`stdout` |
+| `upload` | 上传到微信后台，生产操作 | `version`、`stdout`、`info_output`（传了才有，已解析的绝对路径） |
 | `build_npm` | 构建 npm 依赖。新增或更新依赖后必须执行 | `{}` |
 | `cache_clean` | 清缓存，`all` 慎用 | `clean_type` |
 
@@ -299,6 +299,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
   "success": true,
   "data": {
     "path": "/Users/me/Projects/mini-app/screenshots/screenshot_20260903_230000.png",
+    "page": "pages/home/index",
     "width": 724,
     "height": 3004,
     "scale": 1.84,
@@ -311,7 +312,9 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 }
 ```
 
-`scale` 是图宽 ÷ 页面逻辑宽（每个逻辑像素对应多少图像像素），读得到就返回。低于 1.5 时另有 `low_resolution: true` 且 `message` 带 ⚠：模拟器在开发者工具窗口里被缩小了（2.02.2612010 的精简窗口默认约 1.24），小字和细线可能看不清；把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住），或用 `element_info` / `page_data` 核对内容。
+`page` 是实际截到的页面路径。没带 `page_path` 时截的是当前页，而当前页可能已被重启、失联恢复或别的会话换掉，用图前核对这个字段。开拍时与拍完时页面不一致（别的会话在操作同一个开发者工具，或页面自己跳走了）会返回失败并丢弃这张图，不会把混了两个页面的图交回来。
+
+`scale` 是图宽 ÷ 页面逻辑宽（每个逻辑像素对应多少图像像素），读得到就返回。低于 1.5 时另有 `low_resolution: true` 且 `message` 带 ⚠：模拟器在开发者工具窗口里被缩小了（2.02.2612010 的精简窗口默认约 1.24，大屏机型更低），小字和细线可能看不清；有人在电脑前就把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住），没人能动窗口时照常用图看布局、小字用 `element_info` / `page_data` 核对。完整说明每个服务进程只给一次，之后 `message` 只提示数值，`low_resolution` 字段每次都有。
 
 拼接质量诊断字段只在异常时出现，且 `message` 会带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（底部没拍到）、`content_gaps: N`（N 处内容丢失，增大 `overlap`）、`detection_confident: false`（固定头尾识别不可靠）、`height_verified: false`（页面高度只量出一屏、又读不到滚动位置去复核，图可能只是首屏，用 `full_page=false` + `scroll_top` 分段核对）。页面高度量小了、靠滚动探测才拍全时附 `height_source: "scroll_probe"`；开拍前量到只有一屏、拍完第一屏内容才加载出来（小程序刚重启时常见）会重拍并附 `height_source: "remeasured"`。两者都不算警告。`fixed_header` / `fixed_footer` 为识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，值为识别到的圆角半径（物理像素）。
 
@@ -364,7 +367,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 - `navigation_method`：tabBar 页为 `switchTab`，其余 `reLaunch`。reLaunch 进入的页面云函数调用可能丢上下文，非 tabBar 页优先 `evaluate` + `wx.navigateTo`。
 - 跳转后路径不匹配时加 `navigation_mismatch: true`，`message` 给出手动跳转建议。
 - 疑似 query 参数名错误时加 `warning`。
-- 没有 CDP（Linux 社区版、CDP 未开）时 `logs_checked: false`，`message` 写明未采集日志、不报错误数；要看报错用 `inspector(action='console')`。
+- 没有 CDP（Linux 社区版，或开发者工具不是用 `open` 带调试端口启动的）时 `logs_checked: false`，`message` 写明未采集日志、不报错误数；跳转本身不受影响，要看报错用 `inspector(action='console')`，不需要就不用处理。
 - CDP 端口被别的浏览器占着时照常跳转，`cdp_available: false` 并加 `cdp_warning`；automator 失联自动恢复后附 `auto_recovered`。
 
 ---

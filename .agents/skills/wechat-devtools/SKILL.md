@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.34
+version: 0.9.35
 description: 微信开发者工具 MCP —— 小程序编译、预览、长图截图、日志排查、自动化测试与多机型适配巡检
 ---
 
-# Wechat DevTools MCP Skill (v0.9.34)
+# Wechat DevTools MCP Skill (v0.9.35)
 
 ## 前置条件
 
@@ -82,7 +82,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 上是谁：被别的浏览器占着直接报 `CDP_PORT_OCCUPIED` 不杀 IDE；否则 kill 已运行的 IDE、带 CDP 端口重启，等小程序 target 就绪后做启动健康检查 | `cdp_port`（默认 `WECHAT_CDP_PORT` 或 9222；成功后同会话 inspector/navigate/compile 不传即沿用）；返回 `ide_runtime`、`cdp_ready`、`project_opened`；有 error 时 `success:false` + `startup_errors` |
 | `login` / `is_login` | 扫码登录 / 查登录态 | `qr_format`；`logged_in` |
 | `close` / `quit` | 关项目窗口 / 退出 IDE（等进程真正消失，上限 10s） | `quit` 返回 `exited` |
-| `status` | 环境诊断 | `service_port_enabled`、`ide_port`、`official_mcp`、`mcp_version`、`skill_version`（项目内副本，不一致给 hint）、`cdp_port` / `cdp_port_occupant`（端口上是 IDE 还是别的浏览器）、`project_window_open`、`project_window_mode`（`lite` 精简窗口 / `full` 完整窗口，没有 CDP 时为 `null`） |
+| `status` | 环境诊断 | `service_port_enabled`、`ide_port`、`official_mcp`、`mcp_version`、`skill_version`（项目内副本，不一致给 hint）、`cdp_port` / `cdp_port_occupant`（端口上是 IDE 还是别的浏览器）、`project_window_open`、`project_window_mode`（`lite` 精简窗口 / `full` 完整窗口；没有调试端口时为 `null`，原因见 `project_window_mode_note`，一般不用为它重启） |
 | `devices` | 模拟器机型列表（需开发者工具 2.02.2612010+；IDE 没开时会被拉起） | 返回 `current`（当前机型名）、`devices[{name, os, desc}]`、`presets`（8 个代表机型，`available` 标明这版 IDE 有没有） |
 | `set_device` | 切换模拟器机型。**小程序会重启回启动页**，机型会被 IDE 记住 | `device`（须与 `devices` 的 `name` 完全一致）；返回 `changed`、`restarted`、`ready`（automator 在跑时等到模拟器上报新机型；没跑为 `null`） |
 
@@ -91,12 +91,12 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | action | 功能 | 关键参数 / 返回 |
 |--------|------|----------------|
 | `compile` | 编译并捕获 Error/Warning，成功后自动重连 automator（仅默认 9420） | `cdp_port`；返回 `errors`、`warnings`、`wxml_errors`、`npm_warning`、`automator_verified`、`fatal_errors`、`cdp_skipped`（CDP 端口被别的浏览器占着，未采 WXML 运行时错误） |
-| `preview` | 生成预览二维码 | `qr_format`、`qr_output`（相对路径相对项目根）；返回 `qr_stale_warning` 表示 bundle 可能没刷新 |
-| `upload` | 上传到微信后台，生产操作 | `version` 必填，`desc` |
+| `preview` | 生成预览二维码 | `qr_format`、`qr_output` / `info_output`（相对路径按项目根解析）、`compile_condition`（指定打开哪一页，见下）；返回 `qr_stale_warning` 表示 bundle 可能没刷新 |
+| `upload` | 上传到微信后台，生产操作 | `version` 必填，`desc`、`info_output`（同上）。`success: false` 就是没传上去，按 `message` 处理后再传，不要当作已上传 |
 | `build_npm` | 构建 npm。新增/更新依赖后必做，否则运行时报 `module ... is not defined` | 无 |
 | `cache_clean` | 清缓存 | `clean_type`（默认 `compile`；`all` 慎用） |
 
-`compile_condition` 对 tabBar 页可能被 app 路由守卫覆盖，跳转用 evaluate 更可靠。
+`compile_condition` 是 JSON 字符串，键为 `pathName`（页面路径，分包页可用）和 `query`，如 `'{"pathName":"packageX/detail/index","query":"id=123"}'`；对 tabBar 页可能被 app 路由守卫覆盖，跳转用 evaluate 更可靠。
 
 ### `wechat_automator`
 
@@ -131,7 +131,8 @@ evaluate 用法：
 
 ### `wechat_screenshot`
 
-- `full_page`（默认 true）长图拼接，`false` 只截视口，可配 `scroll_top`；`page_path` 不匹配时自动跳转；`output_path` 留空存到项目 `screenshots/`。
+- `full_page`（默认 true）长图拼接，`false` 只截视口，可配 `scroll_top`；`output_path` 留空存到项目 `screenshots/`。
+- **截图一律带 `page_path`**（不匹配时自动跳转）。不带就是截「当前页」，而当前页可能已被重启、失联恢复或别的会话换掉。返回的 `page` 是实际截到的页面，用图前对一下。拍到一半页面变了会直接报失败（多半是别的会话在操作同一个开发者工具）。
 - 数据异步加载的页面传 `wait_for_selector`（如列表项 `.goods-card`，`wait_timeout_ms` 默认 5000），等元素出现再截，避免拍到骨架屏。
 - 只在用户要求或需要视觉确认时截图；fixed/absolute 弹窗蒙层可能拍不到，以 `page_data` 为准。
 
@@ -146,9 +147,11 @@ evaluate 用法：
 | `content_gaps: N` | 固定头尾吃光重叠，N 处内容丢失 | 调大 `overlap`（如 150）重试 |
 | `detection_confident: false` | 固定头尾识别不可靠 | 结果仅供参考 |
 | `selector_found: false` | `wait_for_selector` 超时未等到，图里可能是加载中或空状态 | 核对选择器；用 `page_data` 确认数据是否已加载 |
-| `low_resolution: true` | 模拟器在开发者工具窗口里被缩小了，`scale` 低于 1.5，小字和细线可能看不清 | 请用户把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住）；或用 `element_info` / `page_data` 核对内容，不要凭模糊的图下结论 |
+| `low_resolution: true` | 模拟器在开发者工具窗口里被缩小了，`scale` 低于 1.5，小字和细线可能看不清 | 有人在电脑前：请用户把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住）。无人值守：照常用这张图看布局，小字用 `element_info` / `page_data` 核对，不要凭模糊的图下结论。完整说明每个会话只出现一次，之后 `message` 只提示数值 |
 
 `scale` 是图宽 ÷ 截图对应的逻辑宽（每个逻辑像素对应多少图像像素），读得到就返回；低于 1.5 时带 `low_resolution`（见上表）。
+
+`segments`、`fixed_header`、`fixed_footer`、`frame_corner_radius`、`height_source` 是拼接过程的记录，正常不用看，只有长图出现重复或缺内容时用来排查。`height_source` 说明页面高度是怎么确定的（如 `remeasured`：首屏拍完发现内容才加载出来，已重新量过），不是告警。
 
 `fixed_header` / `fixed_footer` 是识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除（值为圆角半径，物理像素），属正常处理、不是告警。
 
@@ -157,7 +160,8 @@ evaluate 用法：
 - `page_path` 必填，可带 query；tabBar 页自动走 `switchTab`，其余 `reLaunch`（返回 `navigation_method`）。
 - `wait_ms` 默认 2000，含网络请求的页面建议 3000。`clear_logs=true` 过滤跳转前的历史 CDP 日志。
 - 返回 `current_page`、`cdp_logs`、`navigation_mismatch`；带 query 且 `check_data=true` 时数据大面积为空会给 `warning`（疑似参数名错）；CDP 端口被别的浏览器占着时照常跳转但 `cdp_available: false` 并附 `cdp_warning`；失联自动恢复后附 `auto_recovered`。
-- 前提：`start` 已调用且项目以 `cdp_enabled=true` 打开。reLaunch 进入的页面云函数调用可能丢上下文，非 tabBar 页优先 evaluate + `wx.navigateTo`。
+- `cdp_available: false` / `logs_checked: false` 表示这次没采日志：开发者工具不是带调试端口启动的（没用 `open` 启动），或端口被别的浏览器占着。跳转不受影响；要看报错用 `inspector(action='console')`，不需要就不用处理。
+- 前提：`start` 已调用；要随跳转采日志，项目还得以 `cdp_enabled=true` 打开。reLaunch 进入的页面云函数调用可能丢上下文，非 tabBar 页优先 evaluate + `wx.navigateTo`。
 
 ### `wechat_file`
 
@@ -283,9 +287,12 @@ wechat_ide(action='set_device', device=原机型)       # ④ 切回去，机型
 ```
 
 - **代表机型**（`presets`）：小屏 iPhone 12/13 mini、主流 iPhone 17、大屏 iPhone 14/15 Pro Max、安卓 Pixel 9、鸿蒙 HUAWEI Mate 80、折叠屏 iPhone Duo 外 / 内、平板 iPad mini 6/7。用户没指定就跑这 8 个，每个约 15 秒；只想快速看一眼时跑小屏、主流、折叠屏外屏 3 个。
-- **看什么**：文字被截断或挤成多行、固定底栏遮住内容、内容横向溢出、大屏上留白过多或图片被拉伸。逐张对照同一页面的各机型长图判断，再用 `element_info` / `page_data` 核对可疑处。折叠屏外屏右侧的竖排状态栏是系统区域，不是页面问题。
+- **看什么**：文字被截断或挤成多行、固定底栏遮住内容、内容横向溢出、大屏上留白过多或图片被拉伸。逐张对照同一页面的各机型长图判断，再用 `element_info` / `page_data` 核对可疑处。
+- **折叠屏的状态栏不在顶部**（模拟器的画法，结论以真机为准）：外屏的状态栏竖排在右侧（`windowWidth` 比 `screenWidth` 窄一条，`statusBarHeight` 20）；内屏没有顶部状态栏（`statusBarHeight` 为 0），时间和信号画在右上角、胶囊按钮的右边，胶囊不贴屏幕右边。这两块是系统区域，不是页面问题；但页面顶栏如果按 `statusBarHeight` 留白、或假定胶囊贴着右边，在这里会和胶囊挤在一起，这属于页面要适配的（按 `wx.getMenuButtonBoundingClientRect()` 布局）。拿不准时用 `system_info` 读 `statusBarHeight`、`screenWidth` / `windowWidth`，用 `evaluate` 读胶囊位置。
 - **首次使用** `devices` / `set_device` 返回 `CLIENT_AUTH_REQUIRED`：请用户在开发者工具弹出的「MCP 客户端授权」窗口点「允许」，然后重试一次。不要连续重试。
-- 大屏机型截图常带 `low_resolution: true`（模拟器被缩得更小），请用户把项目窗口拉高。
+- 大屏机型截图常带 `low_resolution: true`（模拟器被缩得更小）：看布局够用，小字用 `element_info` 核对；有人在电脑前可请他把项目窗口拉高。
+- `set_device` 的 `ready_after_ms` 只是等小程序重启就绪用的时间，机型之间有快慢属正常。
+- 要发对比图得自己拼（工具只出单张长图）：给每张图标机型名时确认字体支持中文，否则「鸿蒙」「折叠屏」会变成方块，拿不准就用英文标注；长图很高时可用 `full_page=false` 只比首屏。
 - 巡检期间不要有别的会话操作同一个开发者工具：别的会话一跳转，截图就会报「跳转失败」。
 
 ## CDP 日志策略
@@ -350,7 +357,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | 截图偏小、小字看不清（`low_resolution: true`） | 模拟器在开发者工具窗口里被缩小了（2.02.2612010 的精简窗口按窗口高度缩放，默认窗口偏矮） | 请用户把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住）；可疑内容用 `element_info` / `page_data` 核对 |
 | scroll-view 页长图只有一屏 | automator 无法捕获 scroll-view 内部滚动 | 返回 `is_scroll_view_page: true`，改用 evaluate 读数据 |
 | 长图看着连续但少一截 | 固定头尾吃光重叠 | 看 `content_gaps`，增大 `overlap` |
-| 截图看不到弹窗 / 拍到错误页面 | overlay 不在同一渲染层 / 截图前页面被重置 | 以 `page_data` 为准；传 `page_path` |
+| 截图看不到弹窗 / 拍到错误页面 | overlay 不在同一渲染层 / 截图前页面被重置 | 以 `page_data` 为准；传 `page_path`，并核对返回的 `page` |
 
 ### 机型
 

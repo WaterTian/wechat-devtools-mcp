@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.34)
+# 微信开发者工具 MCP Server (v0.9.35)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -292,6 +292,7 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
+- **0.9.35**（2026-12-16）：开发者工具报错、实际没传上去时 `upload` 不再返回成功（`preview` / `build_npm` / `cache_clean` 同样处理）；输出路径在符号链接目录下（如 macOS 的 `/tmp`）也能用；截图返回实际截到的页面，拍到一半页面变了会报失败；低分辨率的完整说明每个会话只给一次。
 - **0.9.34**（2026-12-15）：`wechat_ide` 新增 `devices` / `set_device`，可查询和切换模拟器机型（需开发者工具 2.02.2612010+，首次使用要点一次授权）；Skill 新增多机型适配巡检 SOP 与 8 个代表机型预设。
 - **0.9.33**（2026-12-15）：适配开发者工具 2.02.2612010：`status` / `start` 报告项目窗口是精简还是完整；截图返回 `scale` 并在分辨率偏低时告警；修正折叠屏外屏（如 iPhone Duo 外）长图内容重复、内容晚到的页面只截到首屏。
 - **0.9.32**（2026-12-15）：功能无变化。补全包与目录的元数据（关键词、分类、写明微信小程序的简介），README 首屏加入在 Muse 的 Linux 上运行的演示动图。
