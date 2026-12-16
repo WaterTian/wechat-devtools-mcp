@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.32)
+# 微信开发者工具 MCP Server (v0.9.33)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -256,6 +256,8 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 - **automator 9420 连不上，或 `start` 返回 `verified=false`**：动作失联时会自动 `start` 一次并重试；`start` 自带最多 45 秒的就绪等待（`ready_timeout` 可调）。仍失败就看 `status` 的 `project_window_open`：窗口被关了就再 `start`，不要先 `open` 重启 IDE。该字段为 `null` 表示无法判断（Linux 上没有 CDP 时常见），原因在 `project_window_open_note`。
 - **`start` 报 `APPID_INVALID`**：开发者工具拒绝了项目的 AppID。游客号和空 AppID 不能开自动化，换成有开发者权限的真实 AppID 后重新 `open` 再 `start`；重试没有用。
 - **`start` 报 `APPID_CHECK_FAILED`**：开发者工具没能完成 AppID 校验，多半是它自己的联网请求失败（`message` 里是 `aborted` 之类的底层错误），AppID 本身没问题。`start` 已自动重试过；检查这台机器的网络、代理和登录态后再 `start`。
+- **`start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗**：开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成只有模拟器的精简窗口（`status` 的 `project_window_mode` 为 `lite`），自动化、日志、截图照常。嫌它挡视线就点窗口右上角的图钉取消置顶；要用编辑器就 `close` 后再 `open`，下次 `start` 仍会换回精简窗口。
+- **截图偏小、小字看不清（返回 `low_resolution: true`）**：模拟器在开发者工具窗口里被缩小了。把项目窗口拉高，模拟器会跟着放大，再截就清楚了；窗口尺寸会被记住。
 - **报 `AUTOMATOR_NOT_RUNNING`**：automator 端口连不上，先 `wechat_automator(action='start')`。返回里的 `cli_output_tail` 是 CLI 的原始输出。
 - **Windows 中文乱码或 `UnicodeDecodeError`**：在 `env` 里加 `"PYTHONIOENCODING": "utf-8"`。
 - **装了新版仍跑旧版**：按[升级](#升级)一节处理，以 `status` 的 `mcp_version` 为准。≤ 0.9.10 与 mcp SDK ≥ 2.0 不兼容（报 `ModuleNotFoundError: mcp.server.fastmcp`），须升到 ≥ 0.9.11。
@@ -287,11 +289,11 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
+- **0.9.33**（2026-12-15）：适配开发者工具 2.02.2612010：`status` / `start` 报告项目窗口是精简还是完整；截图返回 `scale` 并在分辨率偏低时告警；修正折叠屏外屏（如 iPhone Duo 外）长图内容重复、内容晚到的页面只截到首屏。
 - **0.9.32**（2026-12-15）：功能无变化。补全包与目录的元数据（关键词、分类、写明微信小程序的简介），README 首屏加入在 Muse 的 Linux 上运行的演示动图。
 - **0.9.31**（2026-12-15）：带默认导航栏或原生 tabBar 的页面长图拼接正确；截图比例改按图宽计算。
 - **0.9.30**（2026-12-15）：页面高度被少报时（Linux 社区版上遇到），`full_page` 不再只交回一屏：先滚动复核，滚得动就拼出整页；确认不了高度时明说。
 - **0.9.29**（2026-12-15）：automator 已在应答时 `start` 直接复用，不再重启；AppID 联网校验失败会自动重试并报 `APPID_CHECK_FAILED`，不再误报 `APPID_INVALID`；`navigate` 没采到日志时不再说「0 个错误」。
-- **0.9.28**（2026-12-15）：游客号开不了自动化时直接报 `APPID_INVALID`，不再误报「端口未监听」；automator 连不上统一归为 `AUTOMATOR_NOT_RUNNING`；`status` 说明 `project_window_open` 为何是 `null`。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 

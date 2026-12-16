@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.32)
+# MCP 工具箱完整文档 (v0.9.33)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -75,6 +75,8 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
   `foreign`（典型：常驻 Chrome 占着 9222）时 message 提示换端口或设 `WECHAT_CDP_PORT`
 - `project_window_open` — 项目窗口是否活着：CDP 端口上是 IDE 时按小程序 target 数判断；否则看 automator 端口（9420）是否在监听；都判断不了为 `null`（不是「已关闭」）
 - `project_window_open_via` — 上一项的依据：`cdp` / `automator_port` / `null`
+- `project_window_mode` — 项目窗口是 `lite`（精简窗口，只有模拟器）还是 `full`（带编辑器与调试器）；CDP 端口上不是开发者工具时为 `null`。
+  开发者工具 2.02.2612010 起开启自动化后都是 `lite`，此时 message 会说明；`start` 成功时也返回这个字段
 - `project_window_open_note` — 仅在上一项为 `null` 时出现，说明原因（Linux 社区版没有 CDP 时常见，此时该说明也写进 `message`）
 - `skill_version` — 项目目录 `.agents/skills/wechat-devtools/SKILL.md` 的版本，读不到为 `null`；与 `mcp_version` 不一致时 message 提示更新 skill 副本
 
@@ -242,7 +244,7 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | `wait_for_selector` | string | null | 截图前先等该 CSS 选择器的元素出现（如列表项 `.goods-card`），适合数据异步加载的页面。超时仍照常截图 |
 | `wait_timeout_ms` | int | `5000` | `wait_for_selector` 的最长等待（毫秒），范围 100 ~ 30000 |
 
-**返回字段**：`path`、`width`、`height`、`segments`、`file_size`、`fixed_header` / `fixed_footer`（识别到的固定区高度，物理像素）、`frame_corner_radius`（开发者工具 2.x 截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，此为识别到的圆角半径，物理像素；没有机框圆角时不出现）。拼接不完整时追加诊断字段且 message 带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（超分段上限，底部没拍到）、`content_gaps: N`（N 处内容丢失）、`detection_confident: false`（固定头尾识别不可靠）、`height_verified: false`（页面高度只量出一屏、又读不到滚动位置去复核，这张图可能只是首屏，用 `full_page=false` + `scroll_top` 分段核对）。页面高度量小了、靠滚动探测才拍全时附 `height_source: "scroll_probe"`（不算警告）。传了 `wait_for_selector` 时返回 `selector_found` 与 `selector_waited_ms`；`selector_found: false` 表示超时未等到，图里可能是加载中或空状态，message 带 ⚠。automator 失联自动恢复后附 `auto_recovered`。
+**返回字段**：`path`、`width`、`height`、`scale`（图宽 ÷ 截图对应的逻辑宽；低于 1.5 时另有 `low_resolution: true` 且 message 带 ⚠——模拟器在开发者工具窗口里被缩小了，把项目窗口拉高后重截）、`segments`、`file_size`、`fixed_header` / `fixed_footer`（识别到的固定区高度，物理像素）、`frame_corner_radius`（开发者工具 2.x 截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，此为识别到的圆角半径，物理像素；没有机框圆角时不出现）。拼接不完整时追加诊断字段且 message 带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（超分段上限，底部没拍到）、`content_gaps: N`（N 处内容丢失）、`detection_confident: false`（固定头尾识别不可靠）、`height_verified: false`（页面高度只量出一屏、又读不到滚动位置去复核，这张图可能只是首屏，用 `full_page=false` + `scroll_top` 分段核对）。页面高度量小了、靠滚动探测才拍全时附 `height_source: "scroll_probe"`；开拍前量到只有一屏、拍完第一屏内容才加载出来时会重拍并附 `height_source: "remeasured"`（都不算警告）。传了 `wait_for_selector` 时返回 `selector_found` 与 `selector_waited_ms`；`selector_found: false` 表示超时未等到，图里可能是加载中或空状态，message 带 ⚠。automator 失联自动恢复后附 `auto_recovered`。
 
 ---
 

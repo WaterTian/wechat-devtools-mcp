@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.32)
+# WeChat DevTools MCP Server (v0.9.33)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -256,6 +256,8 @@ The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not d
 - **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE. `null` means it cannot be determined (common on Linux, where there is no CDP); `project_window_open_note` says why.
 - **`start` returns `APPID_INVALID`**: DevTools rejected the project's AppID. The tourist AppID and an empty AppID cannot start automation; switch to a real AppID you have developer access to, then `open` and `start` again. Retrying does not help.
 - **`start` returns `APPID_CHECK_FAILED`**: DevTools could not finish checking the AppID, usually because its own network request failed (the message carries the underlying error, such as `aborted`). The AppID itself is fine. `start` has already retried; check the machine's network and proxy and the login state, then `start` again.
+- **After `start`, the editor and debugger are gone and only a small always-on-top simulator window is left**: since DevTools 2.02.2612010, enabling automation switches the project window to a simulator-only lite window (`project_window_mode` is `lite` in `status`). Automation, logs and screenshots keep working. Click the pin in the window's top-right corner to stop it floating on top; if you need the editor, `close` then `open` again (the next `start` switches back to the lite window).
+- **Screenshots are small and fine text is hard to read (`low_resolution: true`)**: the simulator is scaled down inside the DevTools window. Make the project window taller and the simulator grows with it; screenshots taken afterwards are sharper, and the window size is remembered.
 - **`AUTOMATOR_NOT_RUNNING`**: the automator port is unreachable; run `wechat_automator(action='start')` first. `cli_output_tail` in the result is the raw CLI output.
 - **Garbled Chinese or `UnicodeDecodeError` on Windows**: add `"PYTHONIOENCODING": "utf-8"` to `env`.
 - **Old version still runs after installing**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. ≤ 0.9.10 is incompatible with mcp SDK ≥ 2.0 (`ModuleNotFoundError: mcp.server.fastmcp`) and must be upgraded to ≥ 0.9.11.
@@ -287,11 +289,11 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.33** (2026-12-15): DevTools 2.02.2612010 support: `status` / `start` report whether the project window is lite or full; screenshots return `scale` and warn when resolution is low; fixes duplicated content on foldable outer screens (such as iPhone Duo outer) and first-screen-only captures when content arrives late.
 - **0.9.32** (2026-12-15): no behaviour change. Package and registry metadata filled in (keywords, classifiers, a description that names Mini Programs), and the README now opens with a demo recorded in Muse on Linux.
 - **0.9.31** (2026-12-15): long screenshots of pages with the default navigation bar or a native tab bar stitch correctly; the screenshot scale is now taken from the image width.
 - **0.9.30** (2026-12-15): `full_page` no longer hands back a single screen when the page height is under-reported (seen on the Linux community build): it scrolls to check, stitches the whole page, and says so when the height cannot be confirmed.
 - **0.9.29** (2026-12-15): `start` reuses an automator that is already answering instead of restarting it; a failed AppID lookup is retried and reported as `APPID_CHECK_FAILED`, no longer as `APPID_INVALID`; `navigate` no longer says "0 errors" when no logs were collected.
-- **0.9.28** (2026-12-15): when the tourist AppID blocks automation, `start` now returns `APPID_INVALID` instead of a misleading "port not listening"; an unreachable automator is reported as `AUTOMATOR_NOT_RUNNING`; `status` explains why `project_window_open` is `null`.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 

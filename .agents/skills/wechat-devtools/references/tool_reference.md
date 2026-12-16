@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.32)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.33)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -56,7 +56,7 @@ IDE 生命周期管理。
 | `is_login` | 查登录态 | `logged_in`、`stdout` |
 | `close` | 关闭项目窗口，不退出 IDE | `{}` |
 | `quit` | 退出 IDE 进程，并等进程真正消失（macOS pgrep / Windows tasklist 轮询，上限 10s） | `exited: true/false`（判断不了时为 `null`） |
-| `status` | 环境诊断，只读。另探测当前生效 CDP 端口上是谁、项目窗口是否活着、项目内 skill 副本版本 | 见下例；另有 `cdp_port`（生效值）、`cdp_port_default`、`cdp_port_session`、`cdp_port_occupant{listening, kind: ide/foreign/empty/none, browser, sample, miniprogram_targets}`、`project_window_open`（CDP 端口上是 IDE 时按小程序 target 数判断，否则看 automator 端口是否在监听；都判断不了为 `null`，原因在 `project_window_open_note`）、`project_window_open_via`（`cdp` / `automator_port`）、`skill_version`（读不到为 `null`；与 `mcp_version` 不一致时 message 带提示） |
+| `status` | 环境诊断，只读。另探测当前生效 CDP 端口上是谁、项目窗口是否活着、项目内 skill 副本版本 | 见下例；另有 `cdp_port`（生效值）、`cdp_port_default`、`cdp_port_session`、`cdp_port_occupant{listening, kind: ide/foreign/empty/none, browser, sample, miniprogram_targets}`、`project_window_open`（CDP 端口上是 IDE 时按小程序 target 数判断，否则看 automator 端口是否在监听；都判断不了为 `null`，原因在 `project_window_open_note`）、`project_window_open_via`（`cdp` / `automator_port`）、`project_window_mode`（`lite` 精简窗口，只有模拟器 / `full` 完整窗口；CDP 端口上不是开发者工具时为 `null`。开发者工具 2.02.2612010 起开启自动化后都是 `lite`，此时 message 会说明）、`skill_version`（读不到为 `null`；与 `mcp_version` 不一致时 message 带提示） |
 
 ### `status` 返回示例
 
@@ -64,7 +64,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.32",
+    "mcp_version": "0.9.33",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -80,7 +80,8 @@ IDE 生命周期管理。
     "cdp_port_occupant": {"listening": true, "kind": "ide", "browser": "Chrome/136.0.7103.177", "sample": ["webview http://127.0.0.1:16587/__pageframe__/pages/home/index"], "miniprogram_targets": 2},
     "project_window_open": true,
     "project_window_open_via": "cdp",
-    "skill_version": "0.9.32",
+    "project_window_mode": "lite",
+    "skill_version": "0.9.33",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"
@@ -186,7 +187,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 
 | action | 行为 | 返回 `data` |
 |--------|------|-------------|
-| `start` | 端口上已有应答中的 automator 时直接复用、不重跑 `cli auto`（返回 `reused: true`、`cli_attempts: 0`；`project_verified` 表示已按 AppID 核对是同一项目，读不到为 `false`；传了 `auto_account` 不复用）。否则执行 `cli auto`，再做 TCP 与 WS 两级验证。端口不监听时重跑 `cli auto`（最多 3 轮，间隔 3s；纯 CLI open 后窗口未加载完会假成功）；WS 级按截止时间轮询（默认 45s，每次失败清掉缓存连接后 1s 再探；静默超过 15s 自动再跑一次 `cli auto`，真机上第二次 `cli auto` 7s 即活）——`cli auto` 后 WS 2.4s 即可连，但小程序要约 7~11s 才首次应答 | 就绪：`port`、`verified: true`、`tcp_ready`、`ws_ready`、`verify_attempts`、`ready_after_ms`、`cli_attempts`。未就绪：`verified: false`、`waited_ms`、`ready_timeout_s`、`retry_after_ms: 3000`、`hint`（先重试 `start`，`open` 是最后手段）。3 轮后端口仍不监听则失败并附恢复 hint |
+| `start` | 端口上已有应答中的 automator 时直接复用、不重跑 `cli auto`（返回 `reused: true`、`cli_attempts: 0`；`project_verified` 表示已按 AppID 核对是同一项目，读不到为 `false`；传了 `auto_account` 不复用）。否则执行 `cli auto`，再做 TCP 与 WS 两级验证。端口不监听时重跑 `cli auto`（最多 3 轮，间隔 3s；纯 CLI open 后窗口未加载完会假成功）；WS 级按截止时间轮询（默认 45s，每次失败清掉缓存连接后 1s 再探；静默超过 15s 自动再跑一次 `cli auto`，真机上第二次 `cli auto` 7s 即活）——`cli auto` 后 WS 2.4s 即可连，但小程序要约 7~11s 才首次应答 | 就绪：`port`、`verified: true`、`tcp_ready`、`ws_ready`、`verify_attempts`、`ready_after_ms`、`cli_attempts`，能从 CDP 端口判断时另有 `project_window_mode`（`lite` / `full`；刚跑过 `cli auto` 且为 `lite` 时 message 会说明项目窗口已换成精简窗口）。未就绪：`verified: false`、`waited_ms`、`ready_timeout_s`、`retry_after_ms: 3000`、`hint`（先重试 `start`，`open` 是最后手段）。3 轮后端口仍不监听则失败并附恢复 hint |
 | `tap` | 点击元素 | `selector` |
 | `input` | 输入文本 | `selector`、`value` |
 | `element_info` | 元素信息 | `element{tagName, text, wxml, size, offset, style?}` |
@@ -297,6 +298,7 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
     "path": "/Users/me/Projects/mini-app/screenshots/screenshot_20260903_230000.png",
     "width": 724,
     "height": 3004,
+    "scale": 1.84,
     "segments": 3,
     "file_size": 1271144,
     "fixed_header": 12,
@@ -306,7 +308,9 @@ CDP 端口上若是别的浏览器（典型：常驻 Chrome 占着 9222），`co
 }
 ```
 
-拼接质量诊断字段只在异常时出现，且 `message` 会带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（底部没拍到）、`content_gaps: N`（N 处内容丢失，增大 `overlap`）、`detection_confident: false`（固定头尾识别不可靠）、`height_verified: false`（页面高度只量出一屏、又读不到滚动位置去复核，图可能只是首屏，用 `full_page=false` + `scroll_top` 分段核对）。页面高度量小了、靠滚动探测才拍全时附 `height_source: "scroll_probe"`，不算警告。`fixed_header` / `fixed_footer` 为识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，值为识别到的圆角半径（物理像素）。
+`scale` 是图宽 ÷ 页面逻辑宽（每个逻辑像素对应多少图像像素），读得到就返回。低于 1.5 时另有 `low_resolution: true` 且 `message` 带 ⚠：模拟器在开发者工具窗口里被缩小了（2.02.2612010 的精简窗口默认约 1.24），小字和细线可能看不清；把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住），或用 `element_info` / `page_data` 核对内容。
+
+拼接质量诊断字段只在异常时出现，且 `message` 会带 ⚠：`is_scroll_view_page: true`（只截到视口）、`viewport_covered: true`（视口被弹窗/蒙层等固定浮层占满，只截了当前视口，关掉浮层再截）、`truncated: true`（底部没拍到）、`content_gaps: N`（N 处内容丢失，增大 `overlap`）、`detection_confident: false`（固定头尾识别不可靠）、`height_verified: false`（页面高度只量出一屏、又读不到滚动位置去复核，图可能只是首屏，用 `full_page=false` + `scroll_top` 分段核对）。页面高度量小了、靠滚动探测才拍全时附 `height_source: "scroll_probe"`；开拍前量到只有一屏、拍完第一屏内容才加载出来（小程序刚重启时常见）会重拍并附 `height_source: "remeasured"`。两者都不算警告。`fixed_header` / `fixed_footer` 为识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除，值为识别到的圆角半径（物理像素）。
 
 传了 `wait_for_selector` 时返回 `selector_found` 与 `selector_waited_ms`。`selector_found: false` 表示超时未等到：图照常给，但可能是加载中或空状态，`message` 带 ⚠，应核对选择器或用 `page_data` 确认数据。
 

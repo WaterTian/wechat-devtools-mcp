@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.32
+version: 0.9.33
 description: 微信开发者工具 MCP —— 小程序构建、预览、调试与自动化测试
 ---
 
-# Wechat DevTools MCP Skill (v0.9.32)
+# Wechat DevTools MCP Skill (v0.9.33)
 
 ## 前置条件
 
@@ -82,7 +82,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 上是谁：被别的浏览器占着直接报 `CDP_PORT_OCCUPIED` 不杀 IDE；否则 kill 已运行的 IDE、带 CDP 端口重启，等小程序 target 就绪后做启动健康检查 | `cdp_port`（默认 `WECHAT_CDP_PORT` 或 9222；成功后同会话 inspector/navigate/compile 不传即沿用）；返回 `ide_runtime`、`cdp_ready`、`project_opened`；有 error 时 `success:false` + `startup_errors` |
 | `login` / `is_login` | 扫码登录 / 查登录态 | `qr_format`；`logged_in` |
 | `close` / `quit` | 关项目窗口 / 退出 IDE（等进程真正消失，上限 10s） | `quit` 返回 `exited` |
-| `status` | 环境诊断 | `service_port_enabled`、`ide_port`、`official_mcp`、`mcp_version`、`skill_version`（项目内副本，不一致给 hint）、`cdp_port` / `cdp_port_occupant`（端口上是 IDE 还是别的浏览器）、`project_window_open` |
+| `status` | 环境诊断 | `service_port_enabled`、`ide_port`、`official_mcp`、`mcp_version`、`skill_version`（项目内副本，不一致给 hint）、`cdp_port` / `cdp_port_occupant`（端口上是 IDE 还是别的浏览器）、`project_window_open`、`project_window_mode`（`lite` 精简窗口 / `full` 完整窗口，没有 CDP 时为 `null`） |
 
 ### `wechat_build`
 
@@ -144,6 +144,9 @@ evaluate 用法：
 | `content_gaps: N` | 固定头尾吃光重叠，N 处内容丢失 | 调大 `overlap`（如 150）重试 |
 | `detection_confident: false` | 固定头尾识别不可靠 | 结果仅供参考 |
 | `selector_found: false` | `wait_for_selector` 超时未等到，图里可能是加载中或空状态 | 核对选择器；用 `page_data` 确认数据是否已加载 |
+| `low_resolution: true` | 模拟器在开发者工具窗口里被缩小了，`scale` 低于 1.5，小字和细线可能看不清 | 请用户把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住）；或用 `element_info` / `page_data` 核对内容，不要凭模糊的图下结论 |
+
+`scale` 是图宽 ÷ 页面逻辑宽（每个逻辑像素对应多少图像像素），读得到就返回。
 
 `fixed_header` / `fixed_footer` 是识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除（值为圆角半径，物理像素），属正常处理、不是告警。
 
@@ -306,6 +309,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | navigate 后 `page_data.path` 与目标不一致 | page_path 拼错、被重定向（未登录 / 参数错 / 云函数失败）、switchTab 未完成 | `list_pages` 核对；查登录态与 onLoad 逻辑；增大 `wait_ms` |
 | evaluate 返回 `null` 且 `mode: "statement"` | `expression` 走了语句模式没 `return` | 改用 `fn_source` 并显式 `return` |
 | 元素未找到 / `Element is obfuscated` | 不在当前页、selector 错、被遮挡 | `page_stack` 确认页面；`element_info` 验证；换父节点 |
+| `start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗 | 开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成精简窗口（`status` / `start` 的 `project_window_mode` 为 `lite`） | 正常现象，自动化、日志、截图照常，不要为此重启 IDE。挡视线：点窗口右上角的图钉取消置顶。截图偏小：把窗口拉高。要用编辑器：`close` 后 `open` 得到完整窗口，但下次 `start` 仍会换回精简窗口 |
 | scroll-view 页长图只有一屏 | automator 无法捕获 scroll-view 内部滚动 | 返回 `is_scroll_view_page: true`，改用 evaluate 读数据 |
 | 长图看着连续但少一截 | 固定头尾吃光重叠 | 看 `content_gaps`，增大 `overlap` |
 | 截图看不到弹窗 / 拍到错误页面 | overlay 不在同一渲染层 / 截图前页面被重置 | 以 `page_data` 为准；传 `page_path` |
