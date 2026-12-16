@@ -1,4 +1,4 @@
-# 微信开发者工具 MCP Server (v0.9.39)
+# 微信开发者工具 MCP Server (v0.9.40)
 
 [English](https://github.com/WaterTian/wechat-devtools-mcp#readme) | **简体中文**
 
@@ -243,7 +243,7 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 > 读 https://github.com/WaterTian/wechat-devtools-mcp/blob/main/README_CN.md ，在你自己的机器上按「Linux（社区版）」的说明装好微信开发者工具，再按「给 AI agent」一节装好 wechat-devtools-mcp 和配套 Skill。装完把登录二维码发给我扫码，然后调 `wechat_ide(action='status')`，把自检结果告诉我。
 
 - **平台**：按[第 3 步](#3-写入-mcp-配置)里的 Linux 说明配置。机器没有图形界面时，先起一个虚拟显示（如 Xvfb）。
-- **登录**：`wechat_ide(action='login', qr_format='image')` 生成二维码图片后立即返回，由 Agent 发到聊天里，用微信扫码；确认后 Agent 再调 `is_login` 核对。已登录时它不会出码。
+- **登录**：`wechat_ide(action='login', qr_format='image')` 二维码一生成就返回，由 Agent 把图片发到聊天里，用微信扫码；确认后 Agent 再调 `is_login` 核对。云端机器上出码要十几秒，扫码到生效还要十几秒到半分钟，这段时间 Agent 会等，不会重新出码。已登录时它不会出码。
 - **AppID**：自动化、截图、日志需要有开发者权限的真实 AppID，见[前置条件](#快速开始)。
 - **传输**：stdio，启动命令 `uvx wechat-devtools-mcp`。
 
@@ -260,7 +260,7 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 ## 常见问题
 
 - **一直报 `CLI_TIMEOUT`**：服务端口没开，见第 2 步。`status` 的 `service_port_enabled` 可自查。
-- **只有某一条命令报 `CLI_TIMEOUT`**：开发者工具自己卡在了那一步，`message` 里写明停在哪，`cli_output_tail` 是超时前的输出。重试一次，仍超时就 `open` 重启。Linux 社区版的 `preview` 有卡在「Preview」不返回的报告，这是社区版命令行的问题。
+- **只有某一条命令报 `CLI_TIMEOUT`**：开发者工具自己卡在了那一步，`message` 里写明停在哪，`cli_output_tail` 是超时前的输出。重试一次，仍超时就 `open` 重启。Linux 社区版的 `preview` 在登录有效时会卡在「Preview」直到超时，这是社区版命令行的问题，自动化、截图、日志不受影响。
 - **CDP 采集失败，或采到的全是别的网页**：`status` 的 `cdp_port_occupant.kind` 为 `foreign`，说明端口被别的浏览器占着。用 `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT`，之后其它工具不传端口也会自动沿用。
 - **automator 9420 连不上，或 `start` 返回 `verified=false`**：动作失联时会自动 `start` 一次并重试；`start` 自带最多 45 秒的就绪等待（`ready_timeout` 可调）。仍失败就看 `status` 的 `project_window_open`：窗口被关了就再 `start`，不要先 `open` 重启 IDE。该字段为 `null` 表示无法判断（Linux 上没有 CDP 时常见），原因在 `project_window_open_note`。
 - **`start` 报 `APPID_INVALID`**：开发者工具拒绝了项目的 AppID。游客号和空 AppID 不能开自动化，换成有开发者权限的真实 AppID 后重新 `open` 再 `start`；重试没有用。
@@ -302,12 +302,12 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
+- **0.9.40**（2026-12-16）：云端 Linux 上的扫码登录——等二维码的上限放到 60 秒（云端实测出码要 11 ~ 26 秒），超时但二维码文件已写出时把文件交出去；刚出过码时 `is_login` 查到未登录会提醒先等、别重新出码（扫码到生效要半分钟）；Skill 新增 SOP A-1「扫码登录」。
 - **0.9.39**（2026-12-16）：`login` 二维码一生成就返回、不再等扫码（此前要等到扫码确认，调用方拿不到二维码）；已登录时不出码，因为开始新的登录会让现有登录立刻失效（要重登传 `force_relogin=true`）；截图的相对 `output_path` 按项目目录解析，不再存进安装包目录。
 - **0.9.38**（2026-12-16）：`compile` 不再把预览命令的失败说成「编译成功」——开发者工具报错或最后一步是 ✖ 时，`compile` / `preview` / `upload` 都返回失败并写明停在哪一步；登录失效的中英文两种说法都能认出，并说明「同一个微信号在另一台机器登录会把这台挤下线」；`[object Object]` 这类说不清原因的报错不再原样转述。
 - **0.9.37**（2026-12-16）：命令行超时现在返回 `CLI_TIMEOUT`（此前都报成 `UNKNOWN_ERROR`），写明开发者工具停在哪一步并保留超时前的输出；`is_login` 超时不再报成未登录；`login` 成功时如实说「登录成功」。
 - **0.9.36**（2026-12-16）：`wechat_screenshot(action='compare')` 把多张截图拼成一张带标注的对比图（中文标注用系统字体画），多机型巡检 SOP 最后加上这一步；`is_login` 改读真实登录状态，不再只要命令跑通就报已登录；项目路径统一解析成绝对路径，`start` 遇到联网失败不论以哪种方式报出来都会重试。
 - **0.9.35**（2026-12-16）：开发者工具报错、实际没传上去时 `upload` 不再返回成功（`preview` / `build_npm` / `cache_clean` 同样处理）；输出路径在符号链接目录下（如 macOS 的 `/tmp`）也能用；截图返回实际截到的页面，拍到一半页面变了会报失败；低分辨率的完整说明每个会话只给一次。
-- **0.9.34**（2026-12-15）：`wechat_ide` 新增 `devices` / `set_device`，可查询和切换模拟器机型（需开发者工具 2.02.2612010+，首次使用要点一次授权）；Skill 新增多机型适配巡检 SOP 与 8 个代表机型预设。
 
 更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
 

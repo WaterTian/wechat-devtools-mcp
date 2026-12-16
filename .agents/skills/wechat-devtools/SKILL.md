@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.39
+version: 0.9.40
 description: 微信开发者工具 MCP —— 小程序编译、预览、长图截图、日志排查、自动化测试与多机型适配巡检
 ---
 
-# Wechat DevTools MCP Skill (v0.9.39)
+# Wechat DevTools MCP Skill (v0.9.40)
 
 ## 前置条件
 
@@ -47,7 +47,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | CDP 端口没被别人占 | `cdp_port_occupant.kind` 为 `none` / `ide` | `foreign`（常见是 Chrome）→ `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT` |
 | 项目窗口活着 | `project_window_open: true`（依据见 `project_window_open_via`；`null` 是无法判断，原因在 `project_window_open_note`，Linux 上常见） | `false` → `start` 会顺手重开窗口；`null` → 以 `start` 的 `verified` 为准 |
 | 版本一致 | `skill_version` == `mcp_version`（status 自动读项目内 skill 副本，不一致 message 会提示） | `uv tool install wechat-devtools-mcp --force --refresh` 后重启编辑器，或同步 skill 副本 |
-| 已登录 | `is_login` → `logged_in: true` | `login(qr_format='image')`：二维码一生成就返回，把 `qr_output` 的图发给用户扫，再用 `is_login` 确认。**已登录时别调 `login`**——开始新的登录会让现有登录立刻失效（工具会拦住，返回 `already_logged_in`） |
+| 已登录 | `is_login` → `logged_in: true` | 按 SOP A-1 扫码登录。**已登录时别调 `login`**——开始新的登录会让现有登录立刻失效（工具会拦住，返回 `already_logged_in`） |
 | 官方内建 MCP | `official_mcp.available` | 见下方分流规则 |
 
 ### 环境分流规则（IDE 2.x 内建 MCP）
@@ -80,7 +80,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | action | 功能 | 关键参数 / 返回 |
 |--------|------|----------------|
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 上是谁：被别的浏览器占着直接报 `CDP_PORT_OCCUPIED` 不杀 IDE；否则 kill 已运行的 IDE、带 CDP 端口重启，等小程序 target 就绪后做启动健康检查 | `cdp_port`（默认 `WECHAT_CDP_PORT` 或 9222；成功后同会话 inspector/navigate/compile 不传即沿用）；返回 `ide_runtime`、`cdp_ready`、`project_opened`；有 error 时 `success:false` + `startup_errors` |
-| `login` / `is_login` | 扫码登录 / 查登录态 | `qr_format`；`logged_in`（读开发者工具返回的真实状态；带 `login_state_unverified: true` 时只是推断，以预览 / 上传的结果为准） |
+| `login` / `is_login` | 出登录二维码（一生成就返回，不等扫码）/ 查登录态，流程见 SOP A-1 | `qr_format`（要转交给人扫用 `image`）、`qr_output`、`force_relogin`、`wait_for_scan`；`login` 返回 `waiting_for_scan` / `qr_output` / `already_logged_in` / `qr_unconfirmed`；`is_login` 返回 `logged_in`（带 `login_state_unverified: true` 时只是推断，以预览 / 上传的结果为准）、`login_qr_issued_s_ago`（刚出过码，先等别重登） |
 | `close` / `quit` | 关项目窗口 / 退出 IDE（等进程真正消失，上限 10s） | `quit` 返回 `exited` |
 | `status` | 环境诊断 | `service_port_enabled`、`ide_port`、`official_mcp`、`mcp_version`、`skill_version`（项目内副本，不一致给 hint）、`cdp_port` / `cdp_port_occupant`（端口上是 IDE 还是别的浏览器）、`project_window_open`、`project_window_mode`（`lite` 精简窗口 / `full` 完整窗口；没有调试端口时为 `null`，原因见 `project_window_mode_note`，一般不用为它重启） |
 | `devices` | 模拟器机型列表（需开发者工具 2.02.2612010+；IDE 没开时会被拉起） | 返回 `current`（当前机型名）、`devices[{name, os, desc}]`、`presets`（8 个代表机型，`available` 标明这版 IDE 有没有） |
@@ -183,7 +183,7 @@ evaluate 用法：
 
 ```
 wechat_ide(action='status')                    # 环境诊断
-wechat_ide(action='is_login')                  # 未登录 → login(qr_format='image')，发二维码给用户扫
+wechat_ide(action='is_login')                  # 未登录 → 走 SOP A-1 扫码登录
 wechat_ide(action='open', cdp_enabled=True)    # 端口被别的浏览器占着会直接报错，换 cdp_port=9333（之后其它工具自动沿用）
   ↳ success=false + startup_errors → 先修复再继续
 wechat_automator(action='start')               # 自带最多 45s 就绪等待；verified=false → 再 start 一次，不要先 open
@@ -193,6 +193,24 @@ wechat_automator(action='page_data')           # 验证连接；AppID undefined 
 ```
 
 project_path 必须是含 `project.config.json` 的根目录，云开发项目的 `miniprogram/` 是子目录。
+
+### SOP A-1：扫码登录
+
+二维码要交到用户手上。Agent 跑在云端或服务器上、没人坐在机器前时，把图片发到聊天里让用户扫。
+
+```
+wechat_ide(action='is_login')                    # 已登录就结束，不要调 login
+wechat_ide(action='login', qr_format='image')    # 二维码一生成就返回，图片路径在 data.qr_output
+  ↳ 把这张图发给用户，请对方用微信扫码并在手机上确认
+wechat_ide(action='is_login')                    # 用户说扫完了再查
+  ↳ 仍是未登录 → 等 10 ~ 20 秒再查，最多等 1 分钟；这期间不要再调 login
+```
+
+- **出码要多久**：本机约 1 秒；云端 Linux（社区版）实测 11 ~ 26 秒，偶尔更久，上限 60 秒。
+- **扫码到生效**：十几秒到半分钟。刚扫完查到未登录是正常的，`is_login` 会带 `login_qr_issued_s_ago` 提醒先等。
+- **`login` 会让现有登录立刻失效**，不管有没有人扫。所以已登录时工具不出码（`already_logged_in: true`）；扫码后等生效期间再调一次，刚扫的那次就作废。只有 `is_login` 显示已登录、但 `preview` / `upload` / `start` 仍报需要登录时，才传 `force_relogin=true`。
+- **`login` 报 `CLI_TIMEOUT`**：60 秒内没等到二维码。开发者工具可能稍后才把图写出来，过十几秒看 `hint` 里的文件路径，出现了就发给用户扫；没有再重新 `login`。返回 `qr_unconfirmed: true` 是命令行没确认、但文件在：照常发给用户，扫不了再重新出码。
+- **二维码几分钟后失效**：用户说过期了或扫不了，重新 `login`。
 
 ### SOP A-2：改代码后
 
@@ -332,7 +350,8 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 
 | 症状 | 原因 | 解决 |
 |------|------|------|
-| `CLI_TIMEOUT` | 服务端口未开 / IDE 未运行；或开发者工具自己卡在某一步（`message` 写明停在哪，`cli_output_tail` 是超时前的输出） | `status` 看 `service_port_enabled`；开端口；`open`。端口开着而只有某一条命令超时：重试一次，仍超时 `open` 重启。Linux 社区版的 `preview` 有卡在「Preview」不返回的报告，与参数无关，不要反复重试 |
+| `CLI_TIMEOUT` | 服务端口未开 / IDE 未运行；或开发者工具自己卡在某一步（`message` 写明停在哪，`cli_output_tail` 是超时前的输出） | `status` 看 `service_port_enabled`；开端口；`open`。端口开着而只有某一条命令超时：重试一次，仍超时 `open` 重启。Linux 社区版的 `preview` 在登录有效时会卡在「Preview」直到超时（120 秒），与参数无关；`upload` 和 `compile` 底层是同一条命令，超时同样处理：超时一次就别再重试，跳过这一步，自动化、截图、日志不受影响 |
+| `login` 报 `CLI_TIMEOUT` / 扫码后 `is_login` 仍是未登录 | 云端 Linux 出码慢（11 ~ 26 秒，偶尔超过上限）；扫码到生效要十几秒到半分钟 | 见 SOP A-1：超时后过十几秒看 `hint` 里的二维码文件；扫完先等 10 ~ 20 秒再查，**不要马上重新 `login`** |
 | `open` 返回 `startup_errors` | 小程序启动阶段有致命错误 | 先修代码再 `open` |
 | `start` 返回 `verified=false`（端口在听、小程序未应答） | IDE 仍在编译/加载项目；或项目窗口刚被其它会话的 `cli close` 关掉又重开（SessionEnd 钩子、常驻 bot 等） | 直接再 `start`（可加大 `ready_timeout`）；连续 3 次失败才 `open(cdp_enabled=True)`。`open` 会杀 IDE、冷启动更慢，别把它当第一反应 |
 | `CLI auto 连续 3 次返回成功但端口未监听`（`AUTOMATOR_NOT_RUNNING`） | 项目窗口没加载完或已关闭（`cli auto` 会假成功；纯 CLI open 后约需 15s） | 先看返回里的 `cli_output_tail` 有没有报错；没有就稍等再 `start`；仍失败 `open(cdp_enabled=True)` 重启后再 `start` |
@@ -342,7 +361,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类，不论它以哪种错误码或退出码报出来），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
 | `Using AppID: undefined` / `appid missing` | project_path 指向子目录 / 未登录 | 改为含 `project.config.json` 的根目录；`is_login` |
 | `start` 报 `PROJECT_PATH_MISSING`「项目目录不存在」 | `WECHAT_PROJECT_PATH` 或 `project_path` 解析出来的目录不存在（`message` 写明是哪个路径、来自哪里） | 改成绝对路径；相对路径按 MCP 服务的启动目录解析、`~` 按当前用户主目录解析 |
-| `compile` / `preview` / `upload` 报「开发者工具说需要登录」 | 登录凭证失效。可能的原因：这台机器上开始过一次新的登录但没扫完（一出码旧登录就失效）；或同一个微信号又在另一台机器的开发者工具上登录，这台被挤下线。此时 `is_login` 可能还显示已登录 | `login(qr_format='image')` 重新扫码后重试，以这条报错为准；`login` 说已经登录、不出码时传 `force_relogin=true`。两台机器轮流用同一个微信号会互相挤，最好各用一个。Linux 社区版上有重新扫码仍报这个错的报告，那种环境里这三个动作用不了，截图、自动化、日志照常 |
+| `compile` / `preview` / `upload` 报「开发者工具说需要登录」 | 登录凭证失效。可能的原因：这台机器上开始过一次新的登录但没扫完（一出码旧登录就失效）；或同一个微信号又在另一台机器的开发者工具上登录，这台被挤下线。此时 `is_login` 可能还显示已登录 | `login(qr_format='image')` 重新扫码后重试，以这条报错为准；`login` 说已经登录、不出码时传 `force_relogin=true`。两台机器轮流用同一个微信号会互相挤，最好各用一个。重新扫码后要等登录生效（见 SOP A-1）再重试 |
 | 工具行为异常 / 参数对不上（IDE 2.x） | 注册名撞车：官方 bridge 也叫 `wechat-devtools` | 注册名改 `wechat-devtools-mcp`；`status` 的 `mcp_version` 可确认调到谁 |
 
 ### 跳转、日志与元素
@@ -393,6 +412,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 
 - ❌ `open` 返回 `startup_errors` 后继续测试
 - ❌ 未确认 `logged_in: true` 就 `preview` / `upload`
+- ❌ 已登录时调 `login` 试试看；扫码后查到未登录就立刻再 `login`（新出的码会让刚扫的那次作废，先等 10 ~ 20 秒再查）
 - ❌ 对生产项目 `cache_clean(clean_type='all')`
 - ❌ 脑补运行状态；同一失败操作重试超过 3 次（应转为诊断根因）
 - ❌ 硬 sleep 等待，用 `wait_ms` 或 `page_data(expected_path)` 轮询

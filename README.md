@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.39)
+# WeChat DevTools MCP Server (v0.9.40)
 
 **English** | [简体中文文档](https://github.com/WaterTian/wechat-devtools-mcp/blob/main/README_CN.md) · 微信开发者工具 MCP：让 AI 编译、预览、截图、调试、自动化微信小程序
 
@@ -243,7 +243,7 @@ Send this to your agent:
 > Read the README at https://github.com/WaterTian/wechat-devtools-mcp. On your own machine, install WeChat DevTools following the "Linux (community build)" notes, then install wechat-devtools-mcp and its companion Skill following the "For AI Agents" section. When done, send me the login QR code to scan, then call `wechat_ide(action='status')` and tell me the self-check result.
 
 - **Platform**: follow the Linux notes in [step 3](#3-add-the-mcp-config). On a machine without a display, start a virtual one first (Xvfb, for example).
-- **Login**: `wechat_ide(action='login', qr_format='image')` writes a QR image and returns right away; the agent sends it in the chat, you scan it with WeChat, and the agent confirms with `is_login`. It does not issue a code when DevTools is already logged in.
+- **Login**: `wechat_ide(action='login', qr_format='image')` returns as soon as the QR image is written; the agent sends it in the chat, you scan it with WeChat, and the agent confirms with `is_login`. On a cloud machine the code takes ten-odd seconds to appear and the login another ten to thirty seconds to take effect after the scan; the agent waits through both instead of issuing a new code. It does not issue a code when DevTools is already logged in.
 - **AppID**: automation, screenshots and logs need a real AppID with developer permission, see [Prerequisites](#quick-start).
 - **Transport**: stdio, started with `uvx wechat-devtools-mcp`.
 
@@ -260,7 +260,7 @@ The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not d
 ## FAQ
 
 - **Constant `CLI_TIMEOUT`**: the service port is off, see step 2. `service_port_enabled` in `status` tells you.
-- **`CLI_TIMEOUT` from one command only**: DevTools itself is stuck at that step; the message says where it stopped and `cli_output_tail` holds the output before the timeout. Retry once, then restart with `open`. On the Linux community build there is a report of `preview` hanging at the "Preview" step, which is an issue in that build's command line.
+- **`CLI_TIMEOUT` from one command only**: DevTools itself is stuck at that step; the message says where it stopped and `cli_output_tail` holds the output before the timeout. Retry once, then restart with `open`. On the Linux community build `preview` hangs at the "Preview" step until the timeout when the login is valid; that is an issue in that build's command line, and automation, screenshots and logs are unaffected.
 - **CDP capture fails, or only other web pages show up**: `status` reports `cdp_port_occupant.kind: foreign`, meaning another browser holds the port. Use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools then reuse the port without being told.
 - **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE. `null` means it cannot be determined (common on Linux, where there is no CDP); `project_window_open_note` says why.
 - **`start` returns `APPID_INVALID`**: DevTools rejected the project's AppID. The tourist AppID and an empty AppID cannot start automation; switch to a real AppID you have developer access to, then `open` and `start` again. Retrying does not help.
@@ -302,12 +302,12 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.40** (2026-12-16): QR login on a cloud Linux machine — the wait for the QR code is now 60 seconds (it takes 11–26 seconds there), and a QR file that is already written when the wait times out is handed over; right after a code was issued, `is_login` says to wait instead of issuing a new one (the login takes up to half a minute to take effect); the Skill gains SOP A-1 "QR login".
 - **0.9.39** (2026-12-16): `login` returns as soon as the QR code is generated instead of waiting for the scan (the caller could not get the code before); it issues no code when DevTools is already logged in, because starting a new login ends the current one (pass `force_relogin=true` to log in again); a relative screenshot `output_path` resolves against the project directory instead of landing in the package directory.
 - **0.9.38** (2026-12-16): `compile` no longer reports a failed preview command as "compiled" — when DevTools prints an error or its last step is marked ✖, `compile` / `preview` / `upload` all fail and say which step it stopped at; an expired login is recognised in both its Chinese and English wording, with a note that logging in on another machine with the same WeChat account signs this one out; opaque `[object Object]` errors are no longer relayed verbatim.
 - **0.9.37** (2026-12-16): a command-line timeout now returns `CLI_TIMEOUT` (it used to come back as `UNKNOWN_ERROR`), says which step DevTools stopped at and keeps the output printed before the timeout; an `is_login` timeout is no longer reported as "not logged in"; a successful `login` says "logged in".
 - **0.9.36** (2026-12-16): `wechat_screenshot(action='compare')` lays several screenshots side by side in one labelled sheet (CJK labels drawn with a system font), and the multi-device SOP ends with it; `is_login` now reads the real login state instead of reporting "logged in" whenever the command ran; project paths are resolved to absolute paths, and `start` retries network failures however DevTools reports them.
 - **0.9.35** (2026-12-16): `upload` no longer reports success when DevTools printed an error and uploaded nothing (same check for `preview` / `build_npm` / `cache_clean`); output paths under a symlinked directory such as `/tmp` on macOS now work; screenshots return the page they actually captured and fail if the page changed mid-capture; the low-resolution notice is given in full once per session.
-- **0.9.34** (2026-12-15): `wechat_ide` gains `devices` / `set_device` to list and switch the simulator device (DevTools 2.02.2612010+, one-time authorization on first use); the Skill adds a multi-device layout check SOP with a preset of 8 representative devices.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 

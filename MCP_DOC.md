@@ -1,4 +1,4 @@
-# MCP 工具箱完整文档 (v0.9.39)
+# MCP 工具箱完整文档 (v0.9.40)
 
 「**瘦 MCP + 胖 Skill**」架构：44 个原子能力聚合为 **7 个工具**，每个工具通过 `action` 参数切换功能子集，覆盖小程序全生命周期。操作流程与排障手册在配套 Skill（`.agents/skills/wechat-devtools/`）里。
 
@@ -40,8 +40,8 @@ IDE 生命周期管理。合并原 `wechat_open`、`wechat_login`、`wechat_is_l
 | action | 功能 | 条件必填参数 |
 |--------|------|------------|
 | `open` | 启动 IDE 并打开项目。`cdp_enabled=true`（默认）先检查 `cdp_port` 占用者，再 kill 已运行的 IDE 带 CDP 重启，等小程序 target 就绪后做启动健康检查。Linux 社区版只走 CLI 打开完整模式，忽略 `cdp_enabled` | — |
-| `login` | 登录：生成二维码后立即返回（`waiting_for_scan: true`），不等扫码；扫码确认后用 `is_login` 看结果。已登录时不出码（`already_logged_in: true`），因为开始新的登录会让现有登录立刻失效 | — |
-| `is_login` | 检查是否已登录（读开发者工具返回的真实登录状态） | — |
+| `login` | 登录：生成二维码后立即返回（`waiting_for_scan: true`），不等扫码（最多等 60 秒出码，云端 Linux 上出码要十几秒）；扫码确认后用 `is_login` 看结果，生效要十几秒到半分钟，期间不要重新 `login`。等二维码超时但文件已写出时仍返回成功并带 `qr_unconfirmed: true`。已登录时不出码（`already_logged_in: true`），因为开始新的登录会让现有登录立刻失效 | — |
+| `is_login` | 检查是否已登录（读开发者工具返回的真实登录状态）。刚出过登录二维码而查到未登录时带 `login_qr_issued_s_ago`，提醒先等 | — |
 | `close` | 关闭指定项目窗口 | — |
 | `quit` | 退出整个 IDE，等进程真正消失后返回 `exited`（macOS 用 pgrep、Windows 用 tasklist 轮询，上限 10s） | — |
 | `status` | 环境诊断：CLI / 项目路径 / Node.js / 服务端口 / CDP 端口占用者 / 项目窗口 / skill 副本版本 / 官方内建 MCP，只读 | — |
