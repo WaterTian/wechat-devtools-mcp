@@ -224,6 +224,8 @@ uvx --refresh wechat-devtools-mcp --version
 | `WECHAT_CDP_PORT` | CDP debugging port. Set to `9333` when 9222 is held by Chrome | `9222` |
 | `WECHAT_AUTOMATOR_READY_TIMEOUT` | Seconds `start` waits for the automator's first answer; raise it for large projects on cold start | `45` |
 | `NODE_PATH` | Node.js executable | `node` |
+| `WECHAT_IDE_CLIENT_NAME` | Client name used when `devices` / `set_device` ask DevTools for authorization; changing it means authorizing once more | `wechat-devtools-mcp` |
+| `WECHAT_DEVTOOLS_CLI_TOKEN` | The CLI access token from DevTools "Settings → Security", only needed if you configured one; `devices` / `set_device` pass it along | — |
 | `WECHAT_DEVTOOLS_ROOT` | Linux only: an already unpacked community install; when set, the AppImage is not extracted | — |
 | `WECHAT_LINUX_ENABLE_SERVICE_PORT` | Linux only: set to `1` to have the server turn the service port on when it launches the IDE | off |
 

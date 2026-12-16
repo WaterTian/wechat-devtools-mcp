@@ -1,7 +1,7 @@
 ---
 name: wechat-devtools
 version: 0.9.34
-description: 微信开发者工具 MCP —— 小程序构建、预览、调试与自动化测试
+description: 微信开发者工具 MCP —— 小程序编译、预览、长图截图、日志排查、自动化测试与多机型适配巡检
 ---
 
 # Wechat DevTools MCP Skill (v0.9.34)
@@ -30,7 +30,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 }
 ```
 
-- 注册名用 `wechat-devtools-mcp`（开发者工具 2.x 把自家 MCP bridge 注册成 `wechat-devtools`，同名会被覆盖）。macOS CLI 路径 `/Applications/wechatwebdevtools.app/Contents/MacOS/cli`。Linux 用社区版 AppImage 或解包目录（不设 `WECHAT_DEVTOOLS_CLI` 时自动发现），**没有 CDP**：`open` 忽略 `cdp_enabled`，日志用 `inspector(action='console')`。各编辑器配置见 [README](https://github.com/WaterTian/wechat-devtools-mcp#step-4--编辑器配置)。
+- 注册名用 `wechat-devtools-mcp`（开发者工具 2.x 把自家 MCP bridge 注册成 `wechat-devtools`，同名会被覆盖）。macOS CLI 路径 `/Applications/wechatwebdevtools.app/Contents/MacOS/cli`。Linux 用社区版 AppImage 或解包目录（不设 `WECHAT_DEVTOOLS_CLI` 时自动发现），**没有 CDP**：`open` 忽略 `cdp_enabled`，日志用 `inspector(action='console')`。各编辑器配置见 [README](https://github.com/WaterTian/wechat-devtools-mcp/blob/main/README_CN.md#3-写入-mcp-配置)。
 - **必须开启服务端口**：`设置 → 安全设置 → 服务端口`。未开启则所有 CLI 操作报 `CLI_TIMEOUT`。
 - 9222 常被 Chrome 占用的机器在 `env` 加 `"WECHAT_CDP_PORT": "9333"`；Node.js 须 ≥ 18。
 
@@ -46,20 +46,20 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 | Node.js 可用 | `node_available: true` | 安装 Node.js ≥ 18 |
 | CDP 端口没被别人占 | `cdp_port_occupant.kind` 为 `none` / `ide` | `foreign`（常见是 Chrome）→ `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT` |
 | 项目窗口活着 | `project_window_open: true`（依据见 `project_window_open_via`；`null` 是无法判断，原因在 `project_window_open_note`，Linux 上常见） | `false` → `start` 会顺手重开窗口；`null` → 以 `start` 的 `verified` 为准 |
-| 版本一致 | `skill_version` == `mcp_version`（status 自动读项目内 skill 副本，不一致 message 会提示） | `uv tool upgrade wechat-devtools-mcp` 或同步 skill 副本 |
+| 版本一致 | `skill_version` == `mcp_version`（status 自动读项目内 skill 副本，不一致 message 会提示） | `uv tool install wechat-devtools-mcp --force --refresh` 后重启编辑器，或同步 skill 副本 |
 | 已登录 | `is_login` → `logged_in: true` | `login(qr_format='terminal')` 扫码 |
 | 官方内建 MCP | `official_mcp.available` | 见下方分流规则 |
 
 ### 环境分流规则（IDE 2.x 内建 MCP）
 
-开发者工具 2.x（2026-08-18 起为官方 Stable）在 `http://127.0.0.1:<ide_port>/mcp` 内建 MCP Server（53 个原子工具，2 个已废弃；Stable 2.02.2612010 内置 skill 0.3.16）。`official_mcp.available: true` 且官方 MCP 已接入当前 agent 时：
+开发者工具 2.x 在 `http://127.0.0.1:<ide_port>/mcp` 内建 MCP Server。`official_mcp.available: true` 且官方 MCP 已接入当前 agent 时：
 
 | 操作 | 交给谁 |
 |------|--------|
 | 开关项目、登录、编译、预览、上传、build npm、点击/输入/滚动、云开发 | 官方工具优先，同一操作不要两边各做一遍 |
 | 长图拼接截图 | 本 skill。官方 `simulator_screenshot` 只截视口且压到长边 1280 JPEG |
 | CDP 结构化日志（`inspector cdp` / `navigate`） | 本 skill。能回放采集前的历史消息并过滤噪音 |
-| SOP C / D / I / J 任务级流程 | 本 skill 编排，基础步骤可调官方工具 |
+| SOP C / D / I / J / K 任务级流程 | 本 skill 编排，基础步骤可调官方工具 |
 
 `available: false`（1.06、IDE 未启动、端口漂移）或官方 MCP 未接入时，本 skill 承接全部能力，不要让用户为基础操作去装官方 MCP。
 
@@ -104,7 +104,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 
 | action | 功能 | 必填 / 返回 |
 |--------|------|-------------|
-| `start` | 开自动化端口，CLI + TCP + WS 三重验证；窗口未加载完时自动重跑 `cli auto`（最多 3 轮）；WS 级最多等 45s（`ready_timeout` 可调，真机约 7~11s 才首次应答） | 返回 `verified`、`ready_after_ms`；`false` 时先再 `start` 一次，不要先 `open` |
+| `start` | 开自动化端口，CLI + TCP + WS 三重验证；窗口未加载完时自动重跑 `cli auto`（最多 3 轮）；WS 级最多等 45s（`ready_timeout` 可调）。端口上已有应答中的 automator 时直接复用（`reused: true`） | 返回 `verified`、`ready_after_ms`、`project_window_mode`（能判断时）；`verified: false` 时先再 `start` 一次，不要先 `open` |
 | `tap` / `input` | 点击 / 输入 | `selector`（`input` 另需 `value`） |
 | `element_info` | 元素 `tagName/text/wxml/size/offset`，`style_prop` 时带 `style` | `selector` |
 | `set_data` | 热更新页面 data，无需重编译 | `data_json`；返回 `updated_keys` |
@@ -148,7 +148,7 @@ evaluate 用法：
 | `selector_found: false` | `wait_for_selector` 超时未等到，图里可能是加载中或空状态 | 核对选择器；用 `page_data` 确认数据是否已加载 |
 | `low_resolution: true` | 模拟器在开发者工具窗口里被缩小了，`scale` 低于 1.5，小字和细线可能看不清 | 请用户把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住）；或用 `element_info` / `page_data` 核对内容，不要凭模糊的图下结论 |
 
-`scale` 是图宽 ÷ 页面逻辑宽（每个逻辑像素对应多少图像像素），读得到就返回。
+`scale` 是图宽 ÷ 截图对应的逻辑宽（每个逻辑像素对应多少图像像素），读得到就返回；低于 1.5 时带 `low_resolution`（见上表）。
 
 `fixed_header` / `fixed_footer` 是识别到的固定区高度（物理像素）。`frame_corner_radius` 出现时表示截到的是带圆角的模拟器机框，成图四角的圆角外已统一涂黑、四边最外 1px 的混色线已去除（值为圆角半径，物理像素），属正常处理、不是告警。
 
@@ -182,6 +182,7 @@ wechat_ide(action='is_login')                  # 未登录 → login(qr_format='
 wechat_ide(action='open', cdp_enabled=True)    # 端口被别的浏览器占着会直接报错，换 cdp_port=9333（之后其它工具自动沿用）
   ↳ success=false + startup_errors → 先修复再继续
 wechat_automator(action='start')               # 自带最多 45s 就绪等待；verified=false → 再 start 一次，不要先 open
+                                               # 开发者工具 2.02.2612010+：此后项目窗口是只有模拟器的精简窗口，属正常
 wechat_build(action='compile')                 # 建立干净基线，自动重连 automator
 wechat_automator(action='page_data')           # 验证连接；AppID undefined → project_path 指到子目录了
 ```
@@ -307,7 +308,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 ## 返回值与恢复
 
 成功 `{"success": true, "data": {...}, "message": "..."}`，失败 `{"success": false, "error_code": "...", "message": "...", "hint": "..."}`。
-`error_code` 只有 10 种：`PARAM_MISSING`、`CLI_NOT_FOUND`、`PROJECT_PATH_MISSING`、`NODE_NOT_FOUND`、`CLI_TIMEOUT`、`CDP_PORT_OCCUPIED`（`open` / `inspector cdp` 的 CDP 端口上是别的浏览器，换端口或设 `WECHAT_CDP_PORT`）、`APPID_INVALID`（开发者工具拒绝了项目的 AppID，典型是游客号；换真实 AppID，重试没用）、`APPID_CHECK_FAILED`（开发者工具联网校验 AppID 失败，不是 AppID 无效；已自动重试，查网络后再 `start`）、`AUTOMATOR_NOT_RUNNING`（automator 端口连不上，先 `start`）、`UNKNOWN_ERROR`。跳转失败等其余情况归 `UNKNOWN_ERROR`，看 `message` 与 `hint`。
+`error_code` 只有 13 种：`PARAM_MISSING`、`CLI_NOT_FOUND`、`PROJECT_PATH_MISSING`、`NODE_NOT_FOUND`、`CLI_TIMEOUT`、`CDP_PORT_OCCUPIED`（`open` / `inspector cdp` 的 CDP 端口上是别的浏览器，换端口或设 `WECHAT_CDP_PORT`）、`APPID_INVALID`（开发者工具拒绝了项目的 AppID，典型是游客号；换真实 AppID，重试没用）、`APPID_CHECK_FAILED`（开发者工具联网校验 AppID 失败，不是 AppID 无效；已自动重试，查网络后再 `start`）、`AUTOMATOR_NOT_RUNNING`（automator 端口连不上，先 `start`）、`CLIENT_AUTH_REQUIRED`（`devices` / `set_device` 在等用户到开发者工具里点「允许」）、`IDE_VERSION_UNSUPPORTED`（开发者工具版本不支持该能力，如切机型要 2.02.2612010+）、`DEVICE_NOT_FOUND`（机型名不对，看 `available_devices`）、`UNKNOWN_ERROR`。跳转失败等其余情况归 `UNKNOWN_ERROR`，看 `message` 与 `hint`。
 
 连接断开恢复分三级：
 0. 自动：动作本身会 `start` 一次再重试，成功时 `data.auto_recovered` 带 `ready_after_ms`。
@@ -316,36 +317,64 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 
 ## 故障速查
 
+### 启动与连接
+
 | 症状 | 原因 | 解决 |
 |------|------|------|
 | `CLI_TIMEOUT` | 服务端口未开 / IDE 未运行 | `status` 看 `service_port_enabled`；开端口；`open` |
 | `open` 返回 `startup_errors` | 小程序启动阶段有致命错误 | 先修代码再 `open` |
 | `start` 返回 `verified=false`（端口在听、小程序未应答） | IDE 仍在编译/加载项目；或项目窗口刚被其它会话的 `cli close` 关掉又重开（SessionEnd 钩子、常驻 bot 等） | 直接再 `start`（可加大 `ready_timeout`）；连续 3 次失败才 `open(cdp_enabled=True)`。`open` 会杀 IDE、冷启动更慢，别把它当第一反应 |
-| `start` 报 `APPID_INVALID` | 项目是游客号（`touristappid`）或空 AppID，开发者工具不给开自动化；截图、console、navigate 也因此不可用，`open` / `compile` 不受影响 | 让用户把 `project.config.json` 的 `appid` 换成有开发者权限的真实 AppID，重新 `open` 再 `start`。**不要重试，也不要重启 IDE** |
-| `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
-| `navigate` 返回 `logs_checked: false` | 没有 CDP（Linux 社区版，或 CDP 未开），跳转成功但没采到日志 | 不能当成「没有报错」；要看报错跑 `inspector(action='console')` |
 | `CLI auto 连续 3 次返回成功但端口未监听`（`AUTOMATOR_NOT_RUNNING`） | 项目窗口没加载完或已关闭（`cli auto` 会假成功；纯 CLI open 后约需 15s） | 先看返回里的 `cli_output_tail` 有没有报错；没有就稍等再 `start`；仍失败 `open(cdp_enabled=True)` 重启后再 `start` |
 | 动作返回 `AUTOMATOR_NOT_RUNNING`（`Failed connecting to ws://localhost:9420`）或 `Connection closed` | 项目窗口被关（其它会话 `cli close`、手动关窗）或 automator 闲置后不应答；动作已自动 `start` 一次仍没救回 | 看 `status` 的 `project_window_open`；手动 `start`（`cli auto` 会重开窗口）→ `page_data`；再失败才 `open(cdp_enabled=True)` |
-| CDP 采集失败 / 采到的全是别的东西 | 未以 `cdp_enabled` 打开，或 9222 被 Chrome 占用（`status` 的 `cdp_port_occupant.kind` 为 `foreign` 即是） | `open(cdp_port=9333)`，之后 inspector / navigate / compile 不传 `cdp_port` 自动沿用；长期设 `WECHAT_CDP_PORT` |
+| `start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗 | 开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成精简窗口（`status` / `start` 的 `project_window_mode` 为 `lite`） | 正常现象，自动化、日志、截图照常，不要为此重启 IDE。挡视线：点窗口右上角的图钉取消置顶。截图偏小：把窗口拉高。要用编辑器：`close` 后 `open` 得到完整窗口，但下次 `start` 仍会换回精简窗口 |
+| `start` 报 `APPID_INVALID` | 项目是游客号（`touristappid`）或空 AppID，开发者工具不给开自动化；截图、console、navigate 也因此不可用，`open` / `compile` 不受影响 | 让用户把 `project.config.json` 的 `appid` 换成有开发者权限的真实 AppID，重新 `open` 再 `start`。**不要重试，也不要重启 IDE** |
+| `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
 | `Using AppID: undefined` / `appid missing` | project_path 指向子目录 / 未登录 | 改为含 `project.config.json` 的根目录；`is_login` |
+| 工具行为异常 / 参数对不上（IDE 2.x） | 注册名撞车：官方 bridge 也叫 `wechat-devtools` | 注册名改 `wechat-devtools-mcp`；`status` 的 `mcp_version` 可确认调到谁 |
+
+### 跳转、日志与元素
+
+| 症状 | 原因 | 解决 |
+|------|------|------|
 | navigate 后 `page_data.path` 与目标不一致 | page_path 拼错、被重定向（未登录 / 参数错 / 云函数失败）、switchTab 未完成 | `list_pages` 核对；查登录态与 onLoad 逻辑；增大 `wait_ms` |
+| `navigate` 返回 `logs_checked: false` | 没有 CDP（Linux 社区版，或 CDP 未开），跳转成功但没采到日志 | 不能当成「没有报错」；要看报错跑 `inspector(action='console')` |
+| CDP 采集失败 / 采到的全是别的东西 | 未以 `cdp_enabled` 打开，或 9222 被 Chrome 占用（`status` 的 `cdp_port_occupant.kind` 为 `foreign` 即是） | `open(cdp_port=9333)`，之后 inspector / navigate / compile 不传 `cdp_port` 自动沿用；长期设 `WECHAT_CDP_PORT` |
+| `ide:///extensions/inject/…` 的 warning | 框架报的真实应用问题 | 当真实告警处理，不要过滤 |
 | evaluate 返回 `null` 且 `mode: "statement"` | `expression` 走了语句模式没 `return` | 改用 `fn_source` 并显式 `return` |
 | 元素未找到 / `Element is obfuscated` | 不在当前页、selector 错、被遮挡 | `page_stack` 确认页面；`element_info` 验证；换父节点 |
-| `start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗 | 开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成精简窗口（`status` / `start` 的 `project_window_mode` 为 `lite`） | 正常现象，自动化、日志、截图照常，不要为此重启 IDE。挡视线：点窗口右上角的图钉取消置顶。截图偏小：把窗口拉高。要用编辑器：`close` 后 `open` 得到完整窗口，但下次 `start` 仍会换回精简窗口 |
+
+### 截图
+
+| 症状 | 原因 | 解决 |
+|------|------|------|
+| 截图偏小、小字看不清（`low_resolution: true`） | 模拟器在开发者工具窗口里被缩小了（2.02.2612010 的精简窗口按窗口高度缩放，默认窗口偏矮） | 请用户把项目窗口拉高后重截（模拟器跟着放大，窗口尺寸会被记住）；可疑内容用 `element_info` / `page_data` 核对 |
+| scroll-view 页长图只有一屏 | automator 无法捕获 scroll-view 内部滚动 | 返回 `is_scroll_view_page: true`，改用 evaluate 读数据 |
+| 长图看着连续但少一截 | 固定头尾吃光重叠 | 看 `content_gaps`，增大 `overlap` |
+| 截图看不到弹窗 / 拍到错误页面 | overlay 不在同一渲染层 / 截图前页面被重置 | 以 `page_data` 为准；传 `page_path` |
+
+### 机型
+
+| 症状 | 原因 | 解决 |
+|------|------|------|
 | `devices` / `set_device` 报 `CLIENT_AUTH_REQUIRED` | 开发者工具在等用户授权这个客户端（每个客户端名一次） | 请用户在开发者工具的「MCP 客户端授权」窗口点「允许」，再重试一次；**不要连续重试** |
 | `devices` / `set_device` 报 `IDE_VERSION_UNSUPPORTED` | 开发者工具低于 2.02.2612010，或是没有 `wechatide` 的版本（如 Linux 社区版） | 升级开发者工具；升不了就请用户在模拟器工具栏手动切机型 |
 | `set_device` 报 `DEVICE_NOT_FOUND` | 机型名与 IDE 的机型菜单不完全一致 | 从返回的 `available_devices` 里取准确名称（注意空格和「内 / 外」） |
 | 切机型后页面回到了首页 | 切机型会重启小程序 | 正常现象；后续 `screenshot` / `navigate` 带 `page_path` |
-| scroll-view 页长图只有一屏 | automator 无法捕获 scroll-view 内部滚动 | 返回 `is_scroll_view_page: true`，改用 evaluate 读数据 |
-| 长图看着连续但少一截 | 固定头尾吃光重叠 | 看 `content_gaps`，增大 `overlap` |
-| 截图看不到弹窗 / 拍到错误页面 | overlay 不在同一渲染层 / 截图前页面被重置 | 以 `page_data` 为准；传 `page_path` |
+
+### 构建
+
+| 症状 | 原因 | 解决 |
+|------|------|------|
 | compile 成功但 IDE 显示红色 WXML 错误 | WXML 错误走 IDE 内部通道 | 看 `wxml_errors`；检查中文引号、未闭合标签 |
 | 运行时报 `@babel/runtime/helpers/xxx is not defined` | npm 依赖更新后未 build_npm | `build_npm` → `compile`，`console(duration≥8, log_type='exception')` 验证 |
-| 工具行为异常 / 参数对不上（IDE 2.x） | 注册名撞车：官方 bridge 也叫 `wechat-devtools` | 注册名改 `wechat-devtools-mcp`；`status` 的 `mcp_version` 可确认调到谁 |
+
+### Windows 与 Linux
+
+| 症状 | 原因 | 解决 |
+|------|------|------|
 | Windows 上 `open` 后项目没打开 / CDP 连不上（IDE 2.x） | 旧版 Windows 分支没有 1.x/2.x 判定 | 升级到最新版；仍失败附 `ide_runtime` 反馈 |
 | Linux 上 `open` 后 CDP 端口不监听（`ide_runtime: linux`） | 社区版完整模式不能同时开 CDP | 正常现象，日志用 `inspector(action='console')`，不要反复重试 `open` |
 | Linux 上 `open` 失败或 `CLI_TIMEOUT` | 服务端口没开 | 请用户在 IDE 设置里打开；进不了界面时在 `env` 加 `WECHAT_LINUX_ENABLE_SERVICE_PORT=1` |
-| `ide:///extensions/inject/…` 的 warning | 框架报的真实应用问题 | 当真实告警处理，不要过滤 |
 
 ## 绝对红线
 

@@ -224,6 +224,8 @@ uvx --refresh wechat-devtools-mcp --version
 | `WECHAT_CDP_PORT` | CDP 调试端口。9222 被 Chrome 占用时设成 `9333` | `9222` |
 | `WECHAT_AUTOMATOR_READY_TIMEOUT` | `start` 等 automator 首次应答的秒数，大项目冷启动可加大 | `45` |
 | `NODE_PATH` | Node.js 可执行文件 | `node` |
+| `WECHAT_IDE_CLIENT_NAME` | `devices` / `set_device` 向开发者工具申请授权时用的客户端名，改名要重新授权一次 | `wechat-devtools-mcp` |
+| `WECHAT_DEVTOOLS_CLI_TOKEN` | 开发者工具「设置 → 安全」里的 CLI 访问令牌，配了才需要；`devices` / `set_device` 会带上 | — |
 | `WECHAT_DEVTOOLS_ROOT` | 仅 Linux：已解包的社区版安装目录，设了就不解包 AppImage | — |
 | `WECHAT_LINUX_ENABLE_SERVICE_PORT` | 仅 Linux：设为 `1` 时由 MCP 在拉起 IDE 时打开服务端口 | 不开 |
 
