@@ -1,4 +1,4 @@
-# wechat-devtools-mcp 工具参数完整参考 (v0.9.37)
+# wechat-devtools-mcp 工具参数完整参考 (v0.9.38)
 
 > `SKILL.md` 的扩展参考：7 个聚合工具的全部参数、action 与返回字段，均对照源码核对。SOP 流程见 `SKILL.md`。
 
@@ -67,7 +67,7 @@ IDE 生命周期管理。
 {
   "success": true,
   "data": {
-    "mcp_version": "0.9.37",
+    "mcp_version": "0.9.38",
     "cli_path": "/Applications/wechatwebdevtools.app/Contents/MacOS/cli",
     "cli_exists": true,
     "project_path": "/Users/me/Projects/mini-app",
@@ -84,7 +84,7 @@ IDE 生命周期管理。
     "project_window_open": true,
     "project_window_open_via": "cdp",
     "project_window_mode": "lite",
-    "skill_version": "0.9.37",
+    "skill_version": "0.9.38",
     "project_name": "mini-app",
     "appid": "wx1234567890",
     "lib_version": "3.8.0"

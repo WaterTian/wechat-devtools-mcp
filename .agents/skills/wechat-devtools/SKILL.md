@@ -1,10 +1,10 @@
 ---
 name: wechat-devtools
-version: 0.9.37
+version: 0.9.38
 description: 微信开发者工具 MCP —— 小程序编译、预览、长图截图、日志排查、自动化测试与多机型适配巡检
 ---
 
-# Wechat DevTools MCP Skill (v0.9.37)
+# Wechat DevTools MCP Skill (v0.9.38)
 
 ## 前置条件
 
@@ -90,7 +90,7 @@ uv tool install wechat-devtools-mcp            # 升级：uv tool install wechat
 
 | action | 功能 | 关键参数 / 返回 |
 |--------|------|----------------|
-| `compile` | 编译并捕获 Error/Warning，成功后自动重连 automator（仅默认 9420） | `cdp_port`；返回 `errors`、`warnings`、`wxml_errors`、`npm_warning`、`automator_verified`、`fatal_errors`、`cdp_skipped`（CDP 端口被别的浏览器占着，未采 WXML 运行时错误） |
+| `compile` | 编译并捕获 Error/Warning（底层跑的是预览命令：它报错时返回失败并带原话，不会说编译成功），成功后自动重连 automator（仅默认 9420） | `cdp_port`；返回 `errors`、`warnings`、`wxml_errors`、`npm_warning`、`automator_verified`、`fatal_errors`、`cdp_skipped`（CDP 端口被别的浏览器占着，未采 WXML 运行时错误） |
 | `preview` | 生成预览二维码 | `qr_format`、`qr_output` / `info_output`（相对路径按项目根解析）、`compile_condition`（指定打开哪一页，见下）；返回 `qr_stale_warning` 表示 bundle 可能没刷新 |
 | `upload` | 上传到微信后台，生产操作 | `version` 必填，`desc`、`info_output`（同上）。`success: false` 就是没传上去，按 `message` 处理后再传，不要当作已上传 |
 | `build_npm` | 构建 npm。新增/更新依赖后必做，否则运行时报 `module ... is not defined` | 无 |
@@ -342,7 +342,7 @@ page_data 必须校验 `data.path` 等于导航目标；不一致的常见原因
 | `start` 报 `APPID_CHECK_FAILED` | 开发者工具联网取 AppID 信息或下载基础库失败（`message` 里是 `aborted`、`ECONNRESET` 之类，不论它以哪种错误码或退出码报出来），不是 AppID 无效 | `start` 已自动重试 3 次；检查机器的网络与代理、`is_login`，稍后再 `start`。**不要让用户换 AppID** |
 | `Using AppID: undefined` / `appid missing` | project_path 指向子目录 / 未登录 | 改为含 `project.config.json` 的根目录；`is_login` |
 | `start` 报 `PROJECT_PATH_MISSING`「项目目录不存在」 | `WECHAT_PROJECT_PATH` 或 `project_path` 解析出来的目录不存在（`message` 写明是哪个路径、来自哪里） | 改成绝对路径；相对路径按 MCP 服务的启动目录解析、`~` 按当前用户主目录解析 |
-| `preview` / `upload` 报「开发者工具说还没有登录」 | 登录已失效 | `login(qr_format='terminal')` 重新扫码后重试 |
+| `compile` / `preview` / `upload` 报「开发者工具说需要登录」 | 登录凭证失效。常见原因是同一个微信号又在另一台机器的开发者工具上登录，这台被挤下线；此时 `is_login` 可能还显示已登录 | `login(qr_format='terminal')` 重新扫码后重试，以这条报错为准。两台机器轮流用同一个微信号会互相挤，最好各用一个。Linux 社区版上有重新扫码仍报这个错的报告，那种环境里这三个动作用不了，截图、自动化、日志照常 |
 | 工具行为异常 / 参数对不上（IDE 2.x） | 注册名撞车：官方 bridge 也叫 `wechat-devtools` | 注册名改 `wechat-devtools-mcp`；`status` 的 `mcp_version` 可确认调到谁 |
 
 ### 跳转、日志与元素

@@ -1,4 +1,4 @@
-# WeChat DevTools MCP Server (v0.9.37)
+# WeChat DevTools MCP Server (v0.9.38)
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
@@ -267,7 +267,7 @@ The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not d
 - **After `start`, the editor and debugger are gone and only a small always-on-top simulator window is left**: since DevTools 2.02.2612010, enabling automation switches the project window to a simulator-only lite window (`project_window_mode` is `lite` in `status`). Automation, logs and screenshots keep working. Click the pin in the window's top-right corner to stop it floating on top; if you need the editor, `close` then `open` again (the next `start` switches back to the lite window).
 - **Screenshots are small and fine text is hard to read (`low_resolution: true`)**: the simulator is scaled down inside the DevTools window. Make the project window taller and the simulator grows with it; screenshots taken afterwards are sharper, and the window size is remembered. When nobody can touch the window (an unattended agent, for example), the image still works for checking layout; have the agent verify small text with `element_info`.
 - **`start` returns `PROJECT_PATH_MISSING` (project directory does not exist)**: the directory that `WECHAT_PROJECT_PATH` or `project_path` points to is missing; the message names the path and where it came from. Use an absolute path; a relative one is resolved against the directory the server was started in.
-- **`preview` / `upload` say DevTools is not logged in**: the login has expired. Scan the QR code from `wechat_ide(action='login')` again and retry.
+- **`compile` / `preview` / `upload` say DevTools needs a login**: the login has expired; scan the QR code from `wechat_ide(action='login')` again and retry. A common cause is the same WeChat account logging in to DevTools on another machine, which signs this one out. If two machines take turns, give each its own account.
 - **`devices` / `set_device` return `CLIENT_AUTH_REQUIRED`**: on first use DevTools shows an "MCP client authorization" window. Click Allow once and retry; it does not ask again.
 - **The comparison sheet has no device labels**: no usable CJK font was found on this machine (`labels_drawn: false`), so the sheet is produced without labels. Point `WECHAT_LABEL_FONT` at a font file.
 - **`AUTOMATOR_NOT_RUNNING`**: the automator port is unreachable; run `wechat_automator(action='start')` first. `cli_output_tail` in the result is the raw CLI output.
@@ -301,12 +301,12 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
+- **0.9.38** (2026-12-16): `compile` no longer reports a failed preview command as "compiled" — when DevTools prints an error or its last step is marked ✖, `compile` / `preview` / `upload` all fail and say which step it stopped at; an expired login is recognised in both its Chinese and English wording, with a note that logging in on another machine with the same WeChat account signs this one out; opaque `[object Object]` errors are no longer relayed verbatim.
 - **0.9.37** (2026-12-16): a command-line timeout now returns `CLI_TIMEOUT` (it used to come back as `UNKNOWN_ERROR`), says which step DevTools stopped at and keeps the output printed before the timeout; an `is_login` timeout is no longer reported as "not logged in"; a successful `login` says "logged in".
 - **0.9.36** (2026-12-16): `wechat_screenshot(action='compare')` lays several screenshots side by side in one labelled sheet (CJK labels drawn with a system font), and the multi-device SOP ends with it; `is_login` now reads the real login state instead of reporting "logged in" whenever the command ran; project paths are resolved to absolute paths, and `start` retries network failures however DevTools reports them.
 - **0.9.35** (2026-12-16): `upload` no longer reports success when DevTools printed an error and uploaded nothing (same check for `preview` / `build_npm` / `cache_clean`); output paths under a symlinked directory such as `/tmp` on macOS now work; screenshots return the page they actually captured and fail if the page changed mid-capture; the low-resolution notice is given in full once per session.
 - **0.9.34** (2026-12-15): `wechat_ide` gains `devices` / `set_device` to list and switch the simulator device (DevTools 2.02.2612010+, one-time authorization on first use); the Skill adds a multi-device layout check SOP with a preset of 8 representative devices.
 - **0.9.33** (2026-12-15): DevTools 2.02.2612010 support: `status` / `start` report whether the project window is lite or full; screenshots return `scale` and warn when resolution is low; fixes duplicated content on foldable outer screens (such as iPhone Duo outer) and first-screen-only captures when content arrives late.
-- **0.9.32** (2026-12-15): no behaviour change. Package and registry metadata filled in (keywords, classifiers, a description that names Mini Programs), and the README now opens with a demo recorded in Muse on Linux.
 
 Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
