@@ -8,6 +8,7 @@
 [![WaterTian/wechat-devtools-mcp MCP server](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp/badges/score.svg)](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/WaterTian/wechat-devtools-mcp/main/assets/banner.svg" alt="wechat-devtools-mcp: let your AI agent compile, preview, take long-page screenshots of, debug and automate WeChat Mini Programs" width="900" />
 </p>
@@ -317,3 +318,4 @@ Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 - [WeChat DevTools CLI](https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html)
 - [Mini Program Automation SDK](https://developers.weixin.qq.com/miniprogram/dev/devtools/auto/quick-start.html)
 - License: MIT
+[![io.github.WaterTian/wechat-devtools-mcp — listed on Serverdex](https://serverdex.io/brand/badge.svg)](https://serverdex.io/server/io-github-watertian-wechat-devtools-mcp?utm_source=badge)
