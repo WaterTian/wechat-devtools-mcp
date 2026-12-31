@@ -4,7 +4,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
-[![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
+[![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://registry.modelcontextprotocol.io/?q=wechat-devtools-mcp)
 [![WaterTian/wechat-devtools-mcp MCP server](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp/badges/score.svg)](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -32,7 +32,7 @@
 - **Long-page screenshots**: scrolls and stitches the whole page, detects fixed headers and footers, and reports honestly when the capture is incomplete
 - **Multi-device comparison**: switch the simulator device, capture each one, and get a single labelled side-by-side sheet that shows at a glance which screen breaks the layout (switching devices needs DevTools 2.02.2612010 or later)
 - **Runtime logs**: console logs and structured CDP logs (replays history from before the capture, grouped by page, noise filtered), so the agent gets errors it can act on
-- **Task-level workflows**: the companion Skill ships 10 SOPs (setup, UI debugging, exception triage, full-site inspection, multi-device layout checks, mock-based integration tests and more), so the agent follows a procedure instead of trying atomic tools one by one
+- **Task-level workflows**: the companion Skill ships 11 SOPs (setup, QR login, UI debugging, exception triage, full-site inspection, multi-device layout checks, mock-based integration tests and more), so the agent follows a procedure instead of trying atomic tools one by one
 - **Automation**: tap, type, read and write page data, call page methods, mock `wx` APIs, run arbitrary JS inside the Mini Program
 - **Build and publish**: open a project, compile, generate a preview QR code, upload, build npm
 
@@ -49,6 +49,12 @@ Once installed, just ask in plain language, for example:
 > "Lean MCP + Rich Skill": the server exposes only 7 aggregated tools; workflows and best practices live in the companion Skill. **Install both**, see [step 4](#4-install-the-skill-required).
 
 ## Quick Start
+
+**Let your agent do it.** Paste this into Claude Code, Codex, Cursor or any other agent that can run commands:
+
+> Read the README at https://github.com/WaterTian/wechat-devtools-mcp and install wechat-devtools-mcp and its companion Skill following the "For AI Agents" section. Ask me for the paths you need, then run the self-check and tell me the result.
+
+Or follow the five steps below.
 
 **Prerequisites**
 
@@ -72,7 +78,25 @@ Without it, `open` / `compile` / `preview` and similar calls all fail with `CLI_
 
 ### 3. Add the MCP Config
 
-Add the block below to your editor's MCP config file and replace both paths with your own **absolute paths**.
+Replace both paths with your own **absolute paths**.
+
+**Claude Code / Codex**: one command (macOS paths shown):
+
+```bash
+# Claude Code (run it in your Mini Program project)
+claude mcp add wechat-devtools-mcp \
+  --env WECHAT_DEVTOOLS_CLI=/Applications/wechatwebdevtools.app/Contents/MacOS/cli \
+  --env WECHAT_PROJECT_PATH=/Users/you/Projects/mini-app \
+  -- uvx wechat-devtools-mcp
+
+# Codex
+codex mcp add wechat-devtools-mcp \
+  --env WECHAT_DEVTOOLS_CLI=/Applications/wechatwebdevtools.app/Contents/MacOS/cli \
+  --env WECHAT_PROJECT_PATH=/Users/you/Projects/mini-app \
+  -- uvx wechat-devtools-mcp
+```
+
+**Other editors**: add the block below to the editor's MCP config file.
 
 macOS:
 
@@ -119,7 +143,8 @@ Tencent does not publish DevTools for Linux; what is supported here is the commu
 - **CLI path**: `WECHAT_DEVTOOLS_CLI` may point at the AppImage, at an unpacked tree, or at `bin/wechat-devtools-cli` inside one. When unset, the server looks for `wechat-devtools-cli` on `PATH`, then `/opt/wechat-devtools-appimage/wechat-devtools.AppImage`, `/opt/wechat-devtools/`, `/usr/bin`, `/usr/local/bin`, `~/.local/bin` and `~/Applications`.
 - **An AppImage is unpacked first**: the first call extracts it to `~/.cache/wechat-devtools-mcp/appimage/` and is noticeably slower. An upgraded AppImage is extracted again automatically; old trees can be deleted by hand. If you already have an unpacked tree, point `WECHAT_DEVTOOLS_ROOT` at it to skip extraction.
 - **Service port**: same as step 2. If you cannot reach the settings UI, set `WECHAT_LINUX_ENABLE_SERVICE_PORT=1` and the server turns it on when it launches the IDE.
-- **No CDP**: `open` starts the IDE in full mode through the CLI and ignores `cdp_enabled` (launching directly with a CDP port lands in liteMode, where neither the automator nor screenshots work). `wechat_inspector(action='cdp')` is unavailable, so use `action='console'` for logs; the automator, screenshots and compile are unaffected.
+- **No CDP**: `open` starts the IDE in full mode through the CLI and ignores `cdp_enabled` (launching directly with a CDP port lands in liteMode, where neither the automator nor screenshots work). `wechat_inspector(action='cdp')` is unavailable, so use `action='console'` for logs; the automator and screenshots are unaffected.
+- **`preview` may hang**: with a valid login, this build's own command line gets stuck at the "Preview" step until the timeout (120 seconds). `compile` and `upload` run the same command, so treat a timeout there the same way: skip the step instead of retrying. Automation, screenshots and logs are unaffected.
 - **Automation needs a real AppID**: see Prerequisites. With the tourist AppID only `open` / `compile` / `status` / `is_login` work.
 
 </details>
@@ -174,7 +199,7 @@ npx -y skills add WaterTian/wechat-devtools-mcp/.agents/skills/wechat-devtools
 
 For clients without `npx skills` (e.g. Trae), copy this repo's `.agents/skills/wechat-devtools/` into your Mini Program project's `.agents/skills/`.
 
-The Skill provides 10 SOPs, a full action reference for all 7 tools, a progressive CDP strategy and a troubleshooting table; see [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md).
+The Skill provides 11 SOPs, a full action reference for all 7 tools, a progressive CDP strategy and a troubleshooting table; see [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md).
 
 ### 5. Self-check
 
@@ -250,33 +275,49 @@ Send this to your agent:
 
 ## Relationship to the Built-in MCP
 
-The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not depend on it and works by itself; the two can also be connected to the same agent:
+The WeChat DevTools 2.x IDE ships a built-in MCP server. This project does not depend on it and works by itself. If you connect both to the same agent:
 
-- **When both are connected**: opening a project, compiling, previewing, uploading, tapping and typing can be done by either one, so use one side per operation and do not do it twice. Use this project for long-page screenshots, structured CDP logs and the task-level SOPs, and the built-in MCP for cloud development.
-- **Existing 1.06.x (NW.js) installs**: still supported here.
-- **Is the built-in MCP available?** Check `official_mcp.available` in `wechat_ide(action='status')`. `true` only means the service is running, not that you are authorized.
-- **The built-in MCP needs its own token** (since Stable 2.02.2609240): recopy the MCP config from the IDE's Settings → Security into your agent, or every official tool returns 401. This project does not go through that endpoint and is unaffected.
-- **Registration name**: the official bridge is called `wechat-devtools`; this project uses `wechat-devtools-mcp` throughout. The distinction only matters when both servers share one agent.
+- **Use one side per operation**: opening a project, compiling, previewing, uploading, tapping and typing can be done by either one. Use this project for long-page screenshots, structured CDP logs and the task-level SOPs, and the built-in MCP for cloud development.
+- **Keep the names apart**: the built-in one registers as `wechat-devtools`, this project as `wechat-devtools-mcp`.
+- **The built-in MCP needs its own token** (since Stable 2.02.2609240): recopy its config from the IDE's Settings → Security, or its tools return 401. This project is unaffected.
+- **Is it running?** See `official_mcp.available` in `wechat_ide(action='status')`; `true` does not mean you are authorized.
 
 ## FAQ
 
-- **Constant `CLI_TIMEOUT`**: the service port is off, see step 2. `service_port_enabled` in `status` tells you.
-- **`CLI_TIMEOUT` from one command only**: DevTools itself is stuck at that step; the message says where it stopped and `cli_output_tail` holds the output before the timeout. Retry once, then restart with `open`. On the Linux community build `preview` hangs at the "Preview" step until the timeout when the login is valid; that is an issue in that build's command line, and automation, screenshots and logs are unaffected.
-- **CDP capture fails, or only other web pages show up**: `status` reports `cdp_port_occupant.kind: foreign`, meaning another browser holds the port. Use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools then reuse the port without being told.
-- **Automator port 9420 unreachable, or `start` returns `verified=false`**: actions run `start` once and retry on their own; `start` waits up to 45 seconds for readiness (`ready_timeout`). If it still fails, check `project_window_open` in `status`: if the window was closed, run `start` again rather than `open`, which restarts the IDE. `null` means it cannot be determined (common on Linux, where there is no CDP); `project_window_open_note` says why.
-- **`start` returns `APPID_INVALID`**: DevTools rejected the project's AppID. The tourist AppID and an empty AppID cannot start automation; switch to a real AppID you have developer access to, then `open` and `start` again. Retrying does not help.
-- **`start` returns `APPID_CHECK_FAILED`**: DevTools could not finish checking the AppID, usually because its own network request failed (the message carries the underlying error, such as `aborted`). The AppID itself is fine. `start` has already retried; check the machine's network and proxy and the login state, then `start` again.
-- **After `start`, the editor and debugger are gone and only a small always-on-top simulator window is left**: since DevTools 2.02.2612010, enabling automation switches the project window to a simulator-only lite window (`project_window_mode` is `lite` in `status`). Automation, logs and screenshots keep working. Click the pin in the window's top-right corner to stop it floating on top; if you need the editor, `close` then `open` again (the next `start` switches back to the lite window).
-- **Screenshots are small and fine text is hard to read (`low_resolution: true`)**: the simulator is scaled down inside the DevTools window. Make the project window taller and the simulator grows with it; screenshots taken afterwards are sharper, and the window size is remembered. When nobody can touch the window (an unattended agent, for example), the image still works for checking layout; have the agent verify small text with `element_info`.
-- **`start` returns `PROJECT_PATH_MISSING` (project directory does not exist)**: the directory that `WECHAT_PROJECT_PATH` or `project_path` points to is missing; the message names the path and where it came from. Use an absolute path; a relative one is resolved against the directory the server was started in.
-- **`compile` / `preview` / `upload` say DevTools needs a login**: the login has expired; scan the QR code from `wechat_ide(action='login')` again and retry (add `force_relogin=true` if it answers that DevTools is already logged in). Possible causes: a new login was started on this machine and never scanned — the old login ends as soon as the code is issued; or the same WeChat account logged in to DevTools on another machine, which signs this one out. If two machines take turns, give each its own account.
-- **`devices` / `set_device` return `CLIENT_AUTH_REQUIRED`**: on first use DevTools shows an "MCP client authorization" window. Click Allow once and retry; it does not ask again.
-- **The comparison sheet has no device labels**: no usable CJK font was found on this machine (`labels_drawn: false`), so the sheet is produced without labels. Point `WECHAT_LABEL_FONT` at a font file.
-- **`AUTOMATOR_NOT_RUNNING`**: the automator port is unreachable; run `wechat_automator(action='start')` first. `cli_output_tail` in the result is the raw CLI output.
+Start with `wechat_ide(action='status')`: most setup problems show up there. Failures also carry an `error_code` and a `hint`.
+
+### Connection and ports
+
+- **Constant `CLI_TIMEOUT`**: the service port is off, see [step 2](#2-enable-the-devtools-service-port). `service_port_enabled` in `status` tells you.
+- **`CLI_TIMEOUT` from one command only**: DevTools itself is stuck; the message says at which step, and `cli_output_tail` holds its output. Retry once, then restart with `open`. For `preview` on Linux, see the Linux notes in [step 3](#3-add-the-mcp-config).
+- **CDP capture fails, or only other web pages show up**: another browser holds the port (`cdp_port_occupant.kind: foreign`). Use `open(cdp_port=9333)` or set `WECHAT_CDP_PORT`; the other tools reuse the port on their own.
+- **The CDP port is not listening after `open` on Linux**: expected; the community build's full mode cannot run CDP at the same time.
+
+### Starting automation
+
+- **`AUTOMATOR_NOT_RUNNING`**: run `wechat_automator(action='start')` first. `cli_output_tail` is the raw CLI output.
+- **Port 9420 unreachable, or `start` returns `verified=false`**: `start` already waits up to 45 seconds (`ready_timeout`), and actions retry once on their own. If it still fails, check `project_window_open` in `status`: when the window was closed, run `start` again rather than `open`, which restarts the IDE. `null` means it cannot be determined (common on Linux); `project_window_open_note` says why.
+- **`APPID_INVALID`**: DevTools rejected the AppID. The tourist AppID and an empty AppID cannot start automation. Switch to a real AppID you have developer access to, then `open` and `start` again; retrying alone does not help.
+- **`APPID_CHECK_FAILED`**: DevTools could not finish checking the AppID, usually because its own network request failed. `start` has already retried; check the network, proxy and login state, then `start` again.
+- **`PROJECT_PATH_MISSING`**: the project directory does not exist; the message names the path and where it came from. Use an absolute path.
+- **The editor is gone and only a small always-on-top simulator is left**: since DevTools 2.02.2612010, automation switches the project to a simulator-only lite window (`project_window_mode: lite`). Everything keeps working. Click the pin in its top-right corner to stop it floating; to get the editor back, `close` then `open` (the next `start` switches again).
+
+### Screenshots and devices
+
+- **Screenshots are small and fine text is hard to read (`low_resolution: true`)**: the simulator is scaled down inside the DevTools window. Make the window taller and capture again; the size is remembered. If nobody can touch the window, the image still works for checking layout; have the agent read small text with `element_info`.
+- **`devices` / `set_device` return `CLIENT_AUTH_REQUIRED`**: DevTools shows an "MCP client authorization" window on first use. Click Allow once and retry.
+- **The comparison sheet has no device labels (`labels_drawn: false`)**: no usable CJK font was found. Point `WECHAT_LABEL_FONT` at a font file.
+
+### Login
+
+- **`compile` / `preview` / `upload` say DevTools needs a login**: the login has expired. Scan a new code from `wechat_ide(action='login')` and retry; add `force_relogin=true` if it answers that DevTools is already logged in.
+- **The login keeps expiring**: issuing a new QR code ends the current login at once, even if nobody scans it. Logging in to DevTools on another machine with the same WeChat account can also sign this one out, so give each machine its own account.
+
+### Installation
+
+- **An old version still runs after upgrading**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. Versions ≤ 0.9.10 fail with `ModuleNotFoundError: mcp.server.fastmcp` and must be upgraded.
+- **Odd tool behaviour on IDE 2.x**: the server is registered as `wechat-devtools`, which clashes with the built-in one. Rename it to `wechat-devtools-mcp`.
 - **Garbled Chinese or `UnicodeDecodeError` on Windows**: add `"PYTHONIOENCODING": "utf-8"` to `env`.
-- **Old version still runs after installing**: follow [Upgrading](#upgrading); `mcp_version` in `status` is the final word. ≤ 0.9.10 is incompatible with mcp SDK ≥ 2.0 (`ModuleNotFoundError: mcp.server.fastmcp`) and must be upgraded to ≥ 0.9.11.
-- **Odd tool behaviour on IDE 2.x**: the registration name clashes with the official `wechat-devtools`; use `wechat-devtools-mcp`.
-- **The CDP port is not listening after `open` on Linux**: expected. The community build's full mode cannot run CDP at the same time; see the Linux notes in step 3.
 
 ## For AI Agents
 
@@ -303,14 +344,13 @@ When installing or using this project on a user's behalf, work in this order:
 
 ## Changelog
 
-- **0.9.40** (2026-12-16): QR login on a cloud Linux machine — the wait for the QR code is now 60 seconds (it takes 11–26 seconds there), and a QR file that is already written when the wait times out is handed over; right after a code was issued, `is_login` says to wait instead of issuing a new one (the login takes up to half a minute to take effect); the Skill gains SOP A-1 "QR login".
-- **0.9.39** (2026-12-16): `login` returns as soon as the QR code is generated instead of waiting for the scan (the caller could not get the code before); it issues no code when DevTools is already logged in, because starting a new login ends the current one (pass `force_relogin=true` to log in again); a relative screenshot `output_path` resolves against the project directory instead of landing in the package directory.
-- **0.9.38** (2026-12-16): `compile` no longer reports a failed preview command as "compiled" — when DevTools prints an error or its last step is marked ✖, `compile` / `preview` / `upload` all fail and say which step it stopped at; an expired login is recognised in both its Chinese and English wording, with a note that logging in on another machine with the same WeChat account signs this one out; opaque `[object Object]` errors are no longer relayed verbatim.
-- **0.9.37** (2026-12-16): a command-line timeout now returns `CLI_TIMEOUT` (it used to come back as `UNKNOWN_ERROR`), says which step DevTools stopped at and keeps the output printed before the timeout; an `is_login` timeout is no longer reported as "not logged in"; a successful `login` says "logged in".
-- **0.9.36** (2026-12-16): `wechat_screenshot(action='compare')` lays several screenshots side by side in one labelled sheet (CJK labels drawn with a system font), and the multi-device SOP ends with it; `is_login` now reads the real login state instead of reporting "logged in" whenever the command ran; project paths are resolved to absolute paths, and `start` retries network failures however DevTools reports them.
-- **0.9.35** (2026-12-16): `upload` no longer reports success when DevTools printed an error and uploaded nothing (same check for `preview` / `build_npm` / `cache_clean`); output paths under a symlinked directory such as `/tmp` on macOS now work; screenshots return the page they actually captured and fail if the page changed mid-capture; the low-resolution notice is given in full once per session.
+- **0.9.40** (2026-12-16): more reliable QR login on cloud Linux machines, where the code takes 11–26 seconds to appear; new SOP A-1 "QR login" in the Skill.
+- **0.9.39** (2026-12-16): `login` returns as soon as the QR code is ready, and never issues one when DevTools is already logged in.
+- **0.9.38** (2026-12-16): `compile` no longer reports a failed preview command as "compiled"; expired logins are recognised.
+- **0.9.37** (2026-12-16): command-line timeouts return `CLI_TIMEOUT` and say which step DevTools stopped at.
+- **0.9.36** (2026-12-16): `wechat_screenshot(action='compare')` puts several screenshots side by side in one labelled sheet.
 
-Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
+Full notes for every version: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 
 ## References
 
@@ -318,4 +358,5 @@ Older versions and full per-version notes: [CHANGELOG_EN.md](./CHANGELOG_EN.md).
 - [WeChat DevTools CLI](https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html)
 - [Mini Program Automation SDK](https://developers.weixin.qq.com/miniprogram/dev/devtools/auto/quick-start.html)
 - License: MIT
+
 [![io.github.WaterTian/wechat-devtools-mcp — listed on Serverdex](https://serverdex.io/brand/badge.svg)](https://serverdex.io/server/io-github-watertian-wechat-devtools-mcp?utm_source=badge)

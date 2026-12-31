@@ -4,7 +4,7 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/wechat-devtools-mcp.svg)](https://pypi.org/project/wechat-devtools-mcp/)
 [![PyPI downloads](https://img.shields.io/pypi/dm/wechat-devtools-mcp.svg)](https://pypistats.org/packages/wechat-devtools-mcp)
-[![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://modelcontextprotocol.io/docs/concepts/mcp-registry)
+[![MCP Registry](https://img.shields.io/badge/MCP-Registry-blue.svg)](https://registry.modelcontextprotocol.io/?q=wechat-devtools-mcp)
 [![WaterTian/wechat-devtools-mcp MCP server](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp/badges/score.svg)](https://glama.ai/mcp/servers/WaterTian/wechat-devtools-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -31,7 +31,7 @@
 - **长图截图**：自动滚动并拼接整页，识别固定头尾；拍不全时如实上报
 - **多机型对比图**：切换模拟器机型逐个截图，再拼成一张带机型标注的对比图，一眼看出哪种屏幕上布局出了问题（切换机型需开发者工具 2.02.2612010 或更高版本）
 - **运行时日志**：Console 日志与 CDP 结构化日志（回放采集前的历史、按页面归类、去噪），AI 拿到的是能直接定位的报错
-- **任务级流程**：配套 Skill 提供 10 条 SOP（初始化、UI 调试、异常排查、全页面巡检、多机型适配巡检、Mock 集成测试等），AI 按流程办事，不用把原子工具逐个试一遍
+- **任务级流程**：配套 Skill 提供 11 条 SOP（初始化、扫码登录、UI 调试、异常排查、全页面巡检、多机型适配巡检、Mock 集成测试等），AI 按流程办事，不用把原子工具逐个试一遍
 - **自动化**：点击、输入、读写页面数据、调用页面方法、mock `wx` API、在小程序里执行任意 JS
 - **构建与发布**：打开项目、编译、生成预览二维码、上传、构建 npm
 
@@ -48,6 +48,12 @@
 > 「瘦 MCP + 胖 Skill」：MCP Server 只提供 7 个聚合工具，操作流程与最佳实践都在配套 Skill 里。**两者必须一起装**，见[第 4 步](#4-安装-skill必须)。
 
 ## 快速开始
+
+**让 AI 自己装**：把下面这段话发给 Claude Code、Codex、Cursor 等能执行命令的 agent：
+
+> 读 https://github.com/WaterTian/wechat-devtools-mcp/blob/main/README_CN.md ，按「给 AI agent」一节装好 wechat-devtools-mcp 和配套 Skill。需要的路径来问我，装完做一遍自检，把结果告诉我。
+
+也可以按下面五步手动装。
 
 **前置条件**
 
@@ -71,7 +77,25 @@ wechat-devtools-mcp --version
 
 ### 3. 写入 MCP 配置
 
-把下面的配置加进编辑器的 MCP 配置文件，两个路径换成你自己的**绝对路径**。
+两个路径都换成你自己的**绝对路径**。
+
+**Claude Code / Codex**：一条命令搞定（示例为 macOS 路径）：
+
+```bash
+# Claude Code（在小程序项目目录里执行）
+claude mcp add wechat-devtools-mcp \
+  --env WECHAT_DEVTOOLS_CLI=/Applications/wechatwebdevtools.app/Contents/MacOS/cli \
+  --env WECHAT_PROJECT_PATH=/Users/you/Projects/mini-app \
+  -- uvx wechat-devtools-mcp
+
+# Codex
+codex mcp add wechat-devtools-mcp \
+  --env WECHAT_DEVTOOLS_CLI=/Applications/wechatwebdevtools.app/Contents/MacOS/cli \
+  --env WECHAT_PROJECT_PATH=/Users/you/Projects/mini-app \
+  -- uvx wechat-devtools-mcp
+```
+
+**其他编辑器**：把下面的配置加进编辑器的 MCP 配置文件。
 
 macOS：
 
@@ -118,7 +142,8 @@ Windows（JSON 里 `\` 要写成 `\\`）：
 - **CLI 路径**：`WECHAT_DEVTOOLS_CLI` 可以指向 AppImage、解包目录，或其中的 `bin/wechat-devtools-cli`。不设时自动查找：`PATH` 里的 `wechat-devtools-cli`、`/opt/wechat-devtools-appimage/wechat-devtools.AppImage`、`/opt/wechat-devtools/`、`/usr/bin`、`/usr/local/bin`、`~/.local/bin`、`~/Applications`。
 - **AppImage 会先解包**：第一次调用解到 `~/.cache/wechat-devtools-mcp/appimage/`，这一次会明显变慢。AppImage 升级后自动重新解包，旧目录可手动删除。已有解包目录时设 `WECHAT_DEVTOOLS_ROOT` 指向它，跳过解包。
 - **服务端口**：同第 2 步。进不了设置界面时，设 `WECHAT_LINUX_ENABLE_SERVICE_PORT=1`，由 MCP 在拉起 IDE 时打开。
-- **没有 CDP**：`open` 通过 CLI 启动完整模式，忽略 `cdp_enabled`（带 CDP 端口直接启动只会进 liteMode，automator 与截图都不可用）。`wechat_inspector(action='cdp')` 不可用，日志改用 `action='console'`；automator、截图、编译不受影响。
+- **没有 CDP**：`open` 通过 CLI 启动完整模式，忽略 `cdp_enabled`（带 CDP 端口直接启动只会进 liteMode，automator 与截图都不可用）。`wechat_inspector(action='cdp')` 不可用，日志改用 `action='console'`；automator 与截图不受影响。
+- **`preview` 可能卡住**：登录有效时，社区版自己的命令行会卡在「Preview」直到超时（120 秒）。`compile` 和 `upload` 底层是同一条命令，遇到超时同样处理：跳过这一步，不要反复重试。自动化、截图、日志不受影响。
 - **自动化需要真实 AppID**：同前置条件。游客号下只有 `open` / `compile` / `status` / `is_login` 可用。
 
 </details>
@@ -173,7 +198,7 @@ npx -y skills add WaterTian/wechat-devtools-mcp/.agents/skills/wechat-devtools
 
 不走 `npx skills` 的客户端（如 Trae）：把本仓库的 `.agents/skills/wechat-devtools/` 整个复制到小程序项目的 `.agents/skills/` 下。
 
-Skill 含 10 条 SOP、7 个工具的全 action 速查、CDP 渐进排查策略与故障手册，详见 [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md)。
+Skill 含 11 条 SOP、7 个工具的全 action 速查、CDP 渐进排查策略与故障手册，详见 [SKILL.md](./.agents/skills/wechat-devtools/SKILL.md)。
 
 ### 5. 自检
 
@@ -249,33 +274,49 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 与官方内建 MCP 的关系
 
-微信开发者工具 2.x 的 IDE 内建了 MCP Server。本项目不依赖它，可以单独使用；两者也可以同时接入同一个 agent：
+微信开发者工具 2.x 的 IDE 内建了 MCP Server。本项目不依赖它，可以单独使用。两者同时接入同一个 agent 时：
 
-- **同时接入时**：打开项目、编译、预览、上传、点击输入两边都能做，同一个操作只用一边，不要各做一遍。长图截图、CDP 结构化日志和任务级 SOP 用本项目，云开发用官方内建 MCP。
-- **存量 1.06.x（NW.js）**：本项目继续兼容。
-- **官方 MCP 是否可用**：看 `wechat_ide(action='status')` 的 `official_mcp.available`。`true` 只表示服务在跑，不代表已鉴权。
-- **官方 MCP 需要独立 Token**（Stable 2.02.2609240 起）：到 IDE「设置 → 安全」重新复制 MCP 配置到你的 agent，否则官方工具一律返回 401。本项目不经过该接口，不受影响。
-- **注册名**：官方 bridge 叫 `wechat-devtools`，本项目统一用 `wechat-devtools-mcp`。只在同一 agent 同时接入两者时才需要区分。
+- **同一个操作只用一边**：打开项目、编译、预览、上传、点击输入两边都能做。长图截图、CDP 结构化日志和任务级 SOP 用本项目，云开发用官方内建 MCP。
+- **名字要分开**：官方的注册名是 `wechat-devtools`，本项目是 `wechat-devtools-mcp`。
+- **官方 MCP 需要独立 Token**（Stable 2.02.2609240 起）：到 IDE「设置 → 安全」重新复制它的配置，否则它的工具一律返回 401。本项目不受影响。
+- **它在不在跑**：看 `wechat_ide(action='status')` 的 `official_mcp.available`；`true` 不代表已鉴权。
 
 ## 常见问题
 
-- **一直报 `CLI_TIMEOUT`**：服务端口没开，见第 2 步。`status` 的 `service_port_enabled` 可自查。
-- **只有某一条命令报 `CLI_TIMEOUT`**：开发者工具自己卡在了那一步，`message` 里写明停在哪，`cli_output_tail` 是超时前的输出。重试一次，仍超时就 `open` 重启。Linux 社区版的 `preview` 在登录有效时会卡在「Preview」直到超时，这是社区版命令行的问题，自动化、截图、日志不受影响。
-- **CDP 采集失败，或采到的全是别的网页**：`status` 的 `cdp_port_occupant.kind` 为 `foreign`，说明端口被别的浏览器占着。用 `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT`，之后其它工具不传端口也会自动沿用。
-- **automator 9420 连不上，或 `start` 返回 `verified=false`**：动作失联时会自动 `start` 一次并重试；`start` 自带最多 45 秒的就绪等待（`ready_timeout` 可调）。仍失败就看 `status` 的 `project_window_open`：窗口被关了就再 `start`，不要先 `open` 重启 IDE。该字段为 `null` 表示无法判断（Linux 上没有 CDP 时常见），原因在 `project_window_open_note`。
-- **`start` 报 `APPID_INVALID`**：开发者工具拒绝了项目的 AppID。游客号和空 AppID 不能开自动化，换成有开发者权限的真实 AppID 后重新 `open` 再 `start`；重试没有用。
-- **`start` 报 `APPID_CHECK_FAILED`**：开发者工具没能完成 AppID 校验，多半是它自己的联网请求失败（`message` 里是 `aborted` 之类的底层错误），AppID 本身没问题。`start` 已自动重试过；检查这台机器的网络、代理和登录态后再 `start`。
-- **`start` 之后编辑器和调试器不见了，只剩一个置顶的模拟器小窗**：开发者工具 2.02.2612010 起，开启自动化会把项目窗口换成只有模拟器的精简窗口（`status` 的 `project_window_mode` 为 `lite`），自动化、日志、截图照常。嫌它挡视线就点窗口右上角的图钉取消置顶；要用编辑器就 `close` 后再 `open`，下次 `start` 仍会换回精简窗口。
-- **截图偏小、小字看不清（返回 `low_resolution: true`）**：模拟器在开发者工具窗口里被缩小了。把项目窗口拉高，模拟器会跟着放大，再截就清楚了；窗口尺寸会被记住。没人能动窗口时（如无人值守的 Agent），这张图照常用来看布局，小字让 AI 用 `element_info` 核对。
-- **`start` 报 `PROJECT_PATH_MISSING`「项目目录不存在」**：`WECHAT_PROJECT_PATH` 或 `project_path` 指向的目录不存在，`message` 里写明了是哪个路径、来自哪里。改成绝对路径；相对路径按 MCP 服务的启动目录解析。
-- **`compile` / `preview` / `upload` 报「开发者工具说需要登录」**：登录凭证失效了，用 `wechat_ide(action='login')` 重新扫码后重试（它说已经登录、不出码时加 `force_relogin=true`）。可能的原因：这台机器上开始过一次新的登录但没扫完，旧登录在出码时就失效了；或同一个微信号又在另一台机器的开发者工具上登录，这台被挤下线——两台机器轮流测试时最好各用一个微信号。
-- **`devices` / `set_device` 报 `CLIENT_AUTH_REQUIRED`**：首次使用时开发者工具会弹出「MCP 客户端授权」窗口，点一次「允许」后重试，之后不再询问。
-- **对比图上没有机型标注**：本机没找到可用的中文字体（返回 `labels_drawn: false`），图照常生成、标注不画。用 `WECHAT_LABEL_FONT` 指定一个字体文件即可。
-- **报 `AUTOMATOR_NOT_RUNNING`**：automator 端口连不上，先 `wechat_automator(action='start')`。返回里的 `cli_output_tail` 是 CLI 的原始输出。
+先调一次 `wechat_ide(action='status')`，多数环境问题在这里就能看出来。失败的返回里还带 `error_code` 与 `hint`。
+
+### 连接与端口
+
+- **一直报 `CLI_TIMEOUT`**：服务端口没开，见[第 2 步](#2-开启开发者工具服务端口)。`status` 的 `service_port_enabled` 可自查。
+- **只有某一条命令报 `CLI_TIMEOUT`**：开发者工具自己卡住了，`message` 写明停在哪一步，`cli_output_tail` 是它的输出。重试一次，仍超时就 `open` 重启。Linux 上的 `preview` 见[第 3 步](#3-写入-mcp-配置)的 Linux 说明。
+- **CDP 采集失败，或采到的全是别的网页**：端口被别的浏览器占着（`cdp_port_occupant.kind: foreign`）。用 `open(cdp_port=9333)` 或设 `WECHAT_CDP_PORT`，其它工具会自动沿用。
+- **Linux 上 `open` 后 CDP 端口不监听**：正常，社区版的完整模式不能同时开 CDP。
+
+### 启动自动化
+
+- **`AUTOMATOR_NOT_RUNNING`**：先 `wechat_automator(action='start')`。`cli_output_tail` 是 CLI 的原始输出。
+- **9420 连不上，或 `start` 返回 `verified=false`**：`start` 自带最多 45 秒的就绪等待（`ready_timeout` 可调），动作失联时也会自动重试一次。仍失败就看 `status` 的 `project_window_open`：窗口被关了就再 `start`，不要先 `open` 重启 IDE。`null` 表示无法判断（Linux 上常见），原因在 `project_window_open_note`。
+- **`APPID_INVALID`**：开发者工具拒绝了这个 AppID。游客号和空 AppID 不能开自动化，换成有开发者权限的真实 AppID 后重新 `open` 再 `start`；只重试没有用。
+- **`APPID_CHECK_FAILED`**：开发者工具没能完成 AppID 校验，多半是它自己的联网请求失败。`start` 已自动重试过；检查网络、代理和登录态后再 `start`。
+- **`PROJECT_PATH_MISSING`**：项目目录不存在，`message` 写明了是哪个路径、来自哪里。改成绝对路径。
+- **编辑器不见了，只剩一个置顶的模拟器小窗**：开发者工具 2.02.2612010 起，开启自动化会把项目换成只有模拟器的精简窗口（`project_window_mode: lite`），功能照常。点窗口右上角的图钉可取消置顶；要用编辑器就 `close` 后再 `open`，下次 `start` 仍会换回来。
+
+### 截图与机型
+
+- **截图偏小、小字看不清（`low_resolution: true`）**：模拟器在开发者工具窗口里被缩小了。把窗口拉高再截，尺寸会被记住。没人能动窗口时，这张图照常用来看布局，小字让 AI 用 `element_info` 核对。
+- **`devices` / `set_device` 报 `CLIENT_AUTH_REQUIRED`**：首次使用时开发者工具会弹出「MCP 客户端授权」窗口，点一次「允许」后重试。
+- **对比图上没有机型标注（`labels_drawn: false`）**：没找到可用的中文字体，用 `WECHAT_LABEL_FONT` 指定一个字体文件。
+
+### 登录
+
+- **`compile` / `preview` / `upload` 报「开发者工具说需要登录」**：登录失效了，用 `wechat_ide(action='login')` 重新扫码后重试；它说已经登录、不出码时加 `force_relogin=true`。
+- **登录老是失效**：一出新的二维码，旧登录就立刻失效，不管扫没扫。同一个微信号在另一台机器的开发者工具上登录，也可能把这台挤下线，所以最好每台机器各用一个微信号。
+
+### 安装与升级
+
+- **装了新版仍跑旧版**：按[升级](#升级)一节处理，以 `status` 的 `mcp_version` 为准。≤ 0.9.10 会报 `ModuleNotFoundError: mcp.server.fastmcp`，必须升级。
+- **IDE 2.x 下工具行为异常**：注册名写成了 `wechat-devtools`，与官方的撞车，改成 `wechat-devtools-mcp`。
 - **Windows 中文乱码或 `UnicodeDecodeError`**：在 `env` 里加 `"PYTHONIOENCODING": "utf-8"`。
-- **装了新版仍跑旧版**：按[升级](#升级)一节处理，以 `status` 的 `mcp_version` 为准。≤ 0.9.10 与 mcp SDK ≥ 2.0 不兼容（报 `ModuleNotFoundError: mcp.server.fastmcp`），须升到 ≥ 0.9.11。
-- **IDE 2.x 下工具行为异常**：注册名与官方的 `wechat-devtools` 撞车，改用 `wechat-devtools-mcp`。
-- **Linux 上 `open` 后 CDP 端口不监听**：正常，社区版的完整模式不能同时开 CDP，见第 3 步的 Linux 说明。
 
 ## 给 AI agent
 
@@ -302,14 +343,13 @@ Muse、Grok Bot 这类个人 Agent（personal agent）自带一台常驻的云�
 
 ## 版本历史
 
-- **0.9.40**（2026-12-16）：云端 Linux 上的扫码登录——等二维码的上限放到 60 秒（云端实测出码要 11 ~ 26 秒），超时但二维码文件已写出时把文件交出去；刚出过码时 `is_login` 查到未登录会提醒先等、别重新出码（扫码到生效要半分钟）；Skill 新增 SOP A-1「扫码登录」。
-- **0.9.39**（2026-12-16）：`login` 二维码一生成就返回、不再等扫码（此前要等到扫码确认，调用方拿不到二维码）；已登录时不出码，因为开始新的登录会让现有登录立刻失效（要重登传 `force_relogin=true`）；截图的相对 `output_path` 按项目目录解析，不再存进安装包目录。
-- **0.9.38**（2026-12-16）：`compile` 不再把预览命令的失败说成「编译成功」——开发者工具报错或最后一步是 ✖ 时，`compile` / `preview` / `upload` 都返回失败并写明停在哪一步；登录失效的中英文两种说法都能认出，并说明「同一个微信号在另一台机器登录会把这台挤下线」；`[object Object]` 这类说不清原因的报错不再原样转述。
-- **0.9.37**（2026-12-16）：命令行超时现在返回 `CLI_TIMEOUT`（此前都报成 `UNKNOWN_ERROR`），写明开发者工具停在哪一步并保留超时前的输出；`is_login` 超时不再报成未登录；`login` 成功时如实说「登录成功」。
-- **0.9.36**（2026-12-16）：`wechat_screenshot(action='compare')` 把多张截图拼成一张带标注的对比图（中文标注用系统字体画），多机型巡检 SOP 最后加上这一步；`is_login` 改读真实登录状态，不再只要命令跑通就报已登录；项目路径统一解析成绝对路径，`start` 遇到联网失败不论以哪种方式报出来都会重试。
-- **0.9.35**（2026-12-16）：开发者工具报错、实际没传上去时 `upload` 不再返回成功（`preview` / `build_npm` / `cache_clean` 同样处理）；输出路径在符号链接目录下（如 macOS 的 `/tmp`）也能用；截图返回实际截到的页面，拍到一半页面变了会报失败；低分辨率的完整说明每个会话只给一次。
+- **0.9.40**（2026-12-16）：云端 Linux 上扫码登录更稳（那里出码要 11 ~ 26 秒）；Skill 新增 SOP A-1「扫码登录」。
+- **0.9.39**（2026-12-16）：`login` 二维码一生成就返回；已登录时不再出码。
+- **0.9.38**（2026-12-16）：`compile` 不再把预览命令的失败说成「编译成功」；能认出登录失效。
+- **0.9.37**（2026-12-16）：命令行超时返回 `CLI_TIMEOUT`，并写明开发者工具停在哪一步。
+- **0.9.36**（2026-12-16）：`wechat_screenshot(action='compare')` 把多张截图拼成一张带标注的对比图。
 
-更早的版本与逐版本说明见 [CHANGELOG.md](./CHANGELOG.md)。
+逐版本的完整说明见 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## 参考
 
